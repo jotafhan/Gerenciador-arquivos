@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.13.0)
+# Ark Gerenciador (v0.14.0)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -44,6 +44,10 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 **Navegador:** guias no topo (⌂ raiz, chips com ✕, ＋), caminho clicável com % de uso, busca no topo; a barra de ferramentas inferior foi removida (os itens foram para o menu ⋮).
 
+**Rede (fase 6):** menu lateral > Rede, ou ⋮ > Rede. Conexões salvas de FTP (com FTPS opcional), SFTP, SMB e WebDAV; senhas guardadas cifradas (Android Keystore). Navegar pelas pastas do servidor, abrir arquivo (baixa para o cache e abre), baixar para uma pasta do celular, enviar, criar pasta, renomear e excluir. Copiar no navegador local e tocar em "Enviar para cá" na tela de Rede envia; copiar na rede e tocar em "Colar aqui" numa pasta do celular baixa. Usa a janela de progresso, o Ocultar e a notificação de sempre.
+
+**Abas:** com mais de uma aba aberta, deslizar para a esquerda ou para a direita na lista troca de aba.
+
 ## Compilar na nuvem (GitHub Actions)
 1. Crie um repositório no GitHub e envie todos os arquivos desta pasta (inclusive `.github`).
 2. Abra a aba **Actions**. O workflow **Build APK** roda a cada push (ou use *Run workflow*).
@@ -53,5 +57,12 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 ## Compilar no Android Studio
 Abra esta pasta (*File > Open*), aguarde a sincronização do Gradle e use *Run*.
 
+## Limites da rede
+- SFTP não confere a chave do servidor (aceita qualquer uma).
+- WebDAV e FTP aceitam conexão sem criptografia (http://, FTP simples); certificados autoassinados são recusados.
+- Cada operação abre uma conexão nova (mais simples e segura, um pouco mais lenta ao entrar em pastas).
+- Envio sobrescreve arquivos de mesmo nome no servidor; o servidor não tem lixeira.
+- SMB usa a biblioteca jcifs-ng (SMB2/3); SMB1 não é suportado. Pastas e aplicativos de rede não aparecem em abas.
+
 ## Próximas fases
-rede (SMB/FTP/SFTP/WebDAV), servidor HTTP local, editor de texto, cofre (SMB/FTP/SFTP/WebDAV), servidor HTTP local, editor de texto e cofre.
+servidor HTTP local e "Compartilhar link local", ferramentas de disco (ISO, CSO, CHD), abas completas, ícones vetoriais, paisagem/tablets.

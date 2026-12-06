@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         hasAccess.value = checkAccess()
         Favorites.init(applicationContext)
         AppSettings.init(applicationContext)
+        ConnectionStore.init(applicationContext)
         handleLaunchIntent(intent)
 
         setContent {

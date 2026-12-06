@@ -279,6 +279,8 @@ fun HomeScreen(storage: File, onOpenFolder: (File) -> Unit, onOpenTool: (String)
                     DrawerEntry("🤖", "APKs", catBytes(Category.APKS)?.let { humanSize(context, it) }, false) {
                         go { onOpenTool(Category.APKS.name) }
                     }
+                    DrawerSection("REDE")
+                    DrawerEntry("🌐", "Conexões (FTP, SFTP, SMB, WebDAV)", null, false) { go { onOpenTool(TOOL_NETWORK) } }
                     DrawerSection("FERRAMENTAS")
                     DrawerEntry("📊", "Analisar armazenamento", null, false) { go { onOpenTool(TOOL_SPACE) } }
                     DrawerEntry("👯", "Achar duplicados", null, false) { go { onOpenTool(TOOL_DUPLICATES) } }

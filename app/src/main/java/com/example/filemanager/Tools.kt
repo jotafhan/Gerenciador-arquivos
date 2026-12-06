@@ -58,6 +58,7 @@ const val TOOL_DUPLICATES = "DUPLICATES"
 const val TOOL_APPS = "APPS"
 const val TOOL_FAVORITES = "FAVORITES"
 const val TOOL_SETTINGS = "SETTINGS"
+const val TOOL_NETWORK = "NETWORK"
 
 private fun fmt(context: Context, bytes: Long): String = Formatter.formatFileSize(context, bytes)
 
@@ -82,6 +83,7 @@ fun ToolHost(
         TOOL_APPS -> AppsScreen(storage = storage, onClose = onClose)
         TOOL_FAVORITES -> FavoritesScreen(storage = storage, onClose = onClose, onShowInFolder = onShowInFolder)
         TOOL_SETTINGS -> SettingsScreen(onClose = onClose)
+        TOOL_NETWORK -> NetworkScreen(storage = storage, onClose = onClose)
         else -> {
             val cat = Category.entries.firstOrNull { it.name == tool }
             if (cat != null) {

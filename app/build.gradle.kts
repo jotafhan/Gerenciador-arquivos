@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.filemanager"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.13.0"
+        versionCode = 18
+        versionName = "0.14.0"
     }
 
     buildTypes {
@@ -44,7 +44,11 @@ android {
                 "/META-INF/NOTICE*",
                 "/META-INF/DEPENDENCIES",
                 "/META-INF/INDEX.LIST",
-                "/META-INF/versions/**"
+                "/META-INF/versions/**",
+                "/META-INF/*.SF",
+                "/META-INF/*.DSA",
+                "/META-INF/*.RSA",
+                "/META-INF/*.EC"
             )
         }
     }
@@ -61,6 +65,11 @@ dependencies {
     implementation("com.github.junrar:junrar:7.5.5")
     // ZIP com senha (ZipCrypto/AES) e em volumes
     implementation("net.lingala.zip4j:zip4j:2.11.5")
+    // Rede: FTP/FTPS, SFTP, SMB e WebDAV
+    implementation("commons-net:commons-net:3.11.1")
+    implementation("com.github.mwiede:jsch:0.2.20")
+    implementation("eu.agno3.jcifs:jcifs-ng:2.1.10")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)

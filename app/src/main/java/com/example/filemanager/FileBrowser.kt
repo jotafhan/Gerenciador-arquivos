@@ -9,6 +9,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -215,6 +217,14 @@ private fun BrowserContent(
     var refreshKey by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var clipboard by remember { mutableStateOf<Clipboard?>(null) }
+    // Publica o que foi copiado/recortado para a tela de Rede poder enviar ("Enviar para cá")
+    LaunchedEffect(clipboard) {
+        TransferHub.localClip = clipboard?.let { LocalClip(it.paths, it.move) }
+    }
+    // Se a tela de Rede usou ou cancelou o item, limpa também aqui
+    LaunchedEffect(TransferHub.localClip) {
+        if (TransferHub.localClip == null && clipboard != null) clipboard = null
+    }
     var dialog by remember { mutableStateOf<DialogState?>(null) }
     var busy by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -880,6 +890,13 @@ private fun BrowserContent(
                                     }
                                 )
                                 DropdownMenuItem(
+                                    text = { Text("Rede") },
+                                    onClick = {
+                                        menuOpen = false
+                                        onOpenTool(TOOL_NETWORK)
+                                    }
+                                )
+                                DropdownMenuItem(
                                     text = { Text("Configurações") },
                                     onClick = {
                                         menuOpen = false
@@ -894,6 +911,7 @@ private fun BrowserContent(
         },
         bottomBar = {
             val cb = clipboard
+            val rc = TransferHub.remoteClip
             if (selected.isNotEmpty()) {
                 // As ações da seleção ficam na barra do topo
             } else if (cb != null) {
@@ -919,10 +937,52 @@ private fun BrowserContent(
                         }
                     ) { Text("Colar aqui") }
                 }
+            } else if (rc != null) {
+                CompactBottomBar {
+                    Text(
+                        text = "${rc.entries.size} da rede para baixar",
+                        modifier = Modifier.padding(start = 16.dp)
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { TransferHub.remoteClip = null }) { Text("Cancelar") }
+                    Button(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        onClick = {
+                            val dest = current
+                            TransferHub.remoteClip = null
+                            runArchiveOp("Baixando...", "Download concluído") { progress ->
+                                RemoteClients.open(rc.connection).use { c ->
+                                    progress.total = RemoteTransfer.remoteTotal(c, rc.entries, progress)
+                                    RemoteTransfer.download(c, rc.entries, dest, progress)
+                                }
+                                emptyList()
+                            }
+                        }
+                    ) { Text("Colar aqui") }
+                }
             }
         }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .pointerInput(tabs.size, activeTab, selected.isEmpty()) {
+                    // Deslizar de lado troca de guia (só com mais de uma guia e sem seleção)
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragCancel = { total = 0f },
+                        onDragEnd = {
+                            if (tabs.size > 1 && selected.isEmpty()) {
+                                if (total < -200f && activeTab < tabs.size - 1) switchTab(activeTab + 1)
+                                else if (total > 200f && activeTab > 0) switchTab(activeTab - 1)
+                            }
+                        },
+                        onHorizontalDrag = { _, dragAmount -> total += dragAmount }
+                    )
+                }
+        ) {
             if (busy || sizing || loadingList) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
             BreadcrumbBar(
@@ -1389,7 +1449,7 @@ internal fun TrashScreen(storage: File, onClose: () -> Unit) {
 }
 
 @Composable
-private fun TextInputDialog(
+internal fun TextInputDialog(
     title: String,
     label: String,
     initial: String,

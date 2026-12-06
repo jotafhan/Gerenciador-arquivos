@@ -151,7 +151,7 @@ internal fun PasswordDialog(
 // ------------------------------------------------------------------ Criação de arquivo
 
 @Composable
-private fun <T> DropdownField(
+internal fun <T> DropdownField(
     label: String,
     valueLabel: String,
     options: List<Pair<String, T>>,
