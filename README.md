@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.14.0)
+# Ark Gerenciador (v0.15.0)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -46,6 +46,8 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 **Rede (fase 6):** menu lateral > Rede, ou ⋮ > Rede. Conexões salvas de FTP (com FTPS opcional), SFTP, SMB e WebDAV; senhas guardadas cifradas (Android Keystore). Navegar pelas pastas do servidor, abrir arquivo (baixa para o cache e abre), baixar para uma pasta do celular, enviar, criar pasta, renomear e excluir. Copiar no navegador local e tocar em "Enviar para cá" na tela de Rede envia; copiar na rede e tocar em "Colar aqui" numa pasta do celular baixa. Usa a janela de progresso, o Ocultar e a notificação de sempre.
 
+**Link local (servidor HTTP):** menu lateral > Compartilhar por link local, ou selecione itens e use ⋮ > Compartilhar link local. Liga um servidor só de leitura e mostra o endereço (http://IP:porta/código/), QR code, copiar e enviar o link. Outro aparelho na mesma rede abre no navegador, navega pelas pastas, baixa arquivos (com retomada) ou a pasta inteira em ZIP. O código no endereço muda a cada vez que o servidor liga. Fica ativo em segundo plano com notificação e botão Parar.
+
 **Abas:** com mais de uma aba aberta, deslizar para a esquerda ou para a direita na lista troca de aba.
 
 ## Compilar na nuvem (GitHub Actions)
@@ -64,5 +66,10 @@ Abra esta pasta (*File > Open*), aguarde a sincronização do Gradle e use *Run*
 - Envio sobrescreve arquivos de mesmo nome no servidor; o servidor não tem lixeira.
 - SMB usa a biblioteca jcifs-ng (SMB2/3); SMB1 não é suportado. Pastas e aplicativos de rede não aparecem em abas.
 
+## Limites do link local
+- Só leitura: não recebe arquivos do outro aparelho (envio pelo navegador ainda não existe).
+- Conexão sem criptografia (http); use em redes em que você confia.
+- Em Android 15 o serviço de sincronização pode ser limitado a algumas horas por dia.
+
 ## Próximas fases
-servidor HTTP local e "Compartilhar link local", ferramentas de disco (ISO, CSO, CHD), abas completas, ícones vetoriais, paisagem/tablets.
+ferramentas de disco (ISO, CSO, CHD), abas completas, ícones vetoriais, paisagem/tablets.

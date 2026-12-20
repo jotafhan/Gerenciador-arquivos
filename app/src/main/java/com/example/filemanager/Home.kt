@@ -281,6 +281,7 @@ fun HomeScreen(storage: File, onOpenFolder: (File) -> Unit, onOpenTool: (String)
                     }
                     DrawerSection("REDE")
                     DrawerEntry("🌐", "Conexões (FTP, SFTP, SMB, WebDAV)", null, false) { go { onOpenTool(TOOL_NETWORK) } }
+                    DrawerEntry("📡", "Compartilhar por link local", null, false) { go { onOpenTool(TOOL_HTTP) } }
                     DrawerSection("FERRAMENTAS")
                     DrawerEntry("📊", "Analisar armazenamento", null, false) { go { onOpenTool(TOOL_SPACE) } }
                     DrawerEntry("👯", "Achar duplicados", null, false) { go { onOpenTool(TOOL_DUPLICATES) } }

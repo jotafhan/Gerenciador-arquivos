@@ -641,6 +641,16 @@ private fun BrowserContent(
                                         }
                                     }
                                 )
+                                DropdownMenuItem(
+                                    text = { Text("Compartilhar link local") },
+                                    onClick = {
+                                        moreOpen = false
+                                        LocalServer.addRoots(files)
+                                        selected = emptySet()
+                                        LocalServer.start(context)
+                                        onOpenTool(TOOL_HTTP)
+                                    }
+                                )
                                 if (one != null) {
                                     DropdownMenuItem(
                                         text = { Text("Abrir") },

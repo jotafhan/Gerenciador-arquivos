@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.filemanager"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.14.0"
+        versionCode = 19
+        versionName = "0.15.0"
     }
 
     buildTypes {
@@ -70,6 +70,8 @@ dependencies {
     implementation("com.github.mwiede:jsch:0.2.20")
     implementation("eu.agno3.jcifs:jcifs-ng:2.1.10")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // QR code do link local
+    implementation("com.google.zxing:core:3.5.3")
 
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
