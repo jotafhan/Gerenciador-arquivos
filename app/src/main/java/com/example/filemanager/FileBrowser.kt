@@ -100,7 +100,11 @@ private sealed interface DialogState {
 @Composable
 fun FileBrowserScreen() {
     val storage = remember { Environment.getExternalStorageDirectory() }
-    var home by rememberSaveable { mutableStateOf(true) }
+    val appContext = LocalContext.current
+    val uiPrefs = remember { appContext.getSharedPreferences("ui", Context.MODE_PRIVATE) }
+    // Reabre onde você parou: no navegador (com as abas) ou na tela Início
+    var home by rememberSaveable { mutableStateOf(uiPrefs.getBoolean("last_home", true)) }
+    LaunchedEffect(home) { uiPrefs.edit().putBoolean("last_home", home).apply() }
     var tool by rememberSaveable { mutableStateOf("") } // "" = nenhuma ferramenta aberta
     var toolChanges by remember { mutableIntStateOf(0) }
     var jumpTo by remember { mutableStateOf<String?>(null) }
@@ -556,11 +560,12 @@ private fun BrowserContent(
         snapshotFlow {
             listOf(
                 currentPath, sortName, ascending, showHidden, tabsRaw, activeTab,
-                listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
-                gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset
+                // só muda quando a rolagem começa ou termina, não a cada quadro
+                listState.isScrollInProgress || gridState.isScrollInProgress
             )
-        }.collectLatest {
-            delay(600)
+        }.collectLatest { values ->
+            if (values.last() == true) return@collectLatest // ainda rolando: espera parar
+            delay(400)
             val list = decodeTabs(tabsRaw).toMutableList()
             if (list.isEmpty()) list.add(liveTab())
             val at = activeTab.coerceIn(0, list.lastIndex)
@@ -1032,7 +1037,8 @@ private fun BrowserContent(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .pointerInput(tabs.size, activeTab, selected.isEmpty()) {
+                .then(
+                    if (tabs.size <= 1) Modifier else Modifier.pointerInput(tabs.size, activeTab, selected.isEmpty()) {
                     // Deslizar de lado troca de guia (só com mais de uma guia e sem seleção)
                     var total = 0f
                     detectHorizontalDragGestures(
@@ -1046,7 +1052,8 @@ private fun BrowserContent(
                         },
                         onHorizontalDrag = { _, dragAmount -> total += dragAmount }
                     )
-                }
+                    }
+                )
         ) {
             if (busy || sizing || loadingList) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 

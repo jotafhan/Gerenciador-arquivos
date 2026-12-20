@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.16.0)
+# Ark Gerenciador (v0.16.1)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -48,7 +48,7 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 **Link local (servidor HTTP):** menu lateral > Compartilhar por link local, ou selecione itens e use ⋮ > Compartilhar link local. Liga um servidor só de leitura e mostra o endereço (http://IP:porta/código/), QR code, copiar e enviar o link. Outro aparelho na mesma rede abre no navegador, navega pelas pastas, baixa arquivos (com retomada) ou a pasta inteira em ZIP. O código no endereço muda a cada vez que o servidor liga. Fica ativo em segundo plano com notificação e botão Parar.
 
-**Abas:** com mais de uma aba aberta, deslizar para a esquerda ou para a direita na lista troca de aba. As abas ficam no estilo sublinhado (a ativa tem uma linha colorida e o ✕), cada uma lembra onde a lista estava rolada, e o app abre com as mesmas abas, pastas e rolagem de quando foi fechado.
+**Abas:** com mais de uma aba aberta, deslizar para a esquerda ou para a direita na lista troca de aba. As abas ficam no estilo sublinhado (a ativa tem uma linha colorida e o ✕), cada uma lembra onde a lista estava rolada, e o app abre onde você parou (no navegador, com as mesmas abas, pastas e rolagem, ou na tela Início).
 
 **Ícone:** ícone próprio (pasta branca com frente verde-limão sobre azul), adaptativo, com versão monocromática para o tema de ícones do Android 13 ou mais novo.
 
