@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.15.0)
+# Ark Gerenciador (v0.16.0)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -48,7 +48,9 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 **Link local (servidor HTTP):** menu lateral > Compartilhar por link local, ou selecione itens e use ⋮ > Compartilhar link local. Liga um servidor só de leitura e mostra o endereço (http://IP:porta/código/), QR code, copiar e enviar o link. Outro aparelho na mesma rede abre no navegador, navega pelas pastas, baixa arquivos (com retomada) ou a pasta inteira em ZIP. O código no endereço muda a cada vez que o servidor liga. Fica ativo em segundo plano com notificação e botão Parar.
 
-**Abas:** com mais de uma aba aberta, deslizar para a esquerda ou para a direita na lista troca de aba.
+**Abas:** com mais de uma aba aberta, deslizar para a esquerda ou para a direita na lista troca de aba. As abas ficam no estilo sublinhado (a ativa tem uma linha colorida e o ✕), cada uma lembra onde a lista estava rolada, e o app abre com as mesmas abas, pastas e rolagem de quando foi fechado.
+
+**Ícone:** ícone próprio (pasta branca com frente verde-limão sobre azul), adaptativo, com versão monocromática para o tema de ícones do Android 13 ou mais novo.
 
 ## Compilar na nuvem (GitHub Actions)
 1. Crie um repositório no GitHub e envie todos os arquivos desta pasta (inclusive `.github`).
@@ -58,6 +60,17 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 ## Compilar no Android Studio
 Abra esta pasta (*File > Open*), aguarde a sincronização do Gradle e use *Run*.
+
+## Versão assinada (release)
+O workflow sempre gera o APK de teste (`app-debug-apk`). Se você cadastrar a chave abaixo, ele gera também o APK assinado (`app-release-apk`).
+
+1. Crie a chave uma única vez, no seu PC (precisa do JDK; ou use Android Studio > Build > Generate Signed App Bundle or APK > Create new):
+   `keytool -genkeypair -v -keystore ark-release.jks -alias ark -keyalg RSA -keysize 4096 -validity 10000`
+2. Guarde o arquivo `ark-release.jks` e as senhas num lugar seguro (backup!). Sem eles não dá para atualizar o app depois.
+3. Converta para texto: no Linux, `base64 -w0 ark-release.jks`; no Windows (PowerShell), `[Convert]::ToBase64String([IO.File]::ReadAllBytes("ark-release.jks"))`.
+4. No GitHub: Settings > Secrets and variables > Actions > New repository secret. Crie quatro: `KEYSTORE_BASE64` (o texto do passo 3), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (ark) e `KEY_PASSWORD`.
+5. Rode o workflow (Actions > Build APK > Run workflow) e baixe `app-release-apk`.
+6. A versão assinada tem outra assinatura que a de teste: desinstale a de teste antes de instalar (favoritos e conexões salvos somem; seus arquivos não).
 
 ## Limites da rede
 - SFTP não confere a chave do servidor (aceita qualquer uma).
@@ -72,4 +85,4 @@ Abra esta pasta (*File > Open*), aguarde a sincronização do Gradle e use *Run*
 - Em Android 15 o serviço de sincronização pode ser limitado a algumas horas por dia.
 
 ## Próximas fases
-ferramentas de disco (ISO, CSO, CHD), abas completas, ícones vetoriais, paisagem/tablets.
+envio pelo navegador no link local (com senha), ícones vetoriais, ferramentas de disco (ISO, CSO, CHD), paisagem/tablets.

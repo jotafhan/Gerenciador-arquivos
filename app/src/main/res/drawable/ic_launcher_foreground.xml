@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Pasta: parte de trás branca, frente verde-limão, separadas por um filete azul -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M27,40 a4,4 0 0 1 4,-4 h14 l6,7 h25 a4,4 0 0 1 4,4 v27 a4,4 0 0 1 -4,4 h-45 a4,4 0 0 1 -4,-4 z" />
+    <path
+        android:fillColor="#0D63B5"
+        android:pathData="M27,54 h53 v3 h-53 z" />
+    <path
+        android:fillColor="#C8F169"
+        android:pathData="M27,57 h53 v17 a4,4 0 0 1 -4,4 h-45 a4,4 0 0 1 -4,-4 z" />
+</vector>

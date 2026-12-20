@@ -59,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -206,11 +208,15 @@ private fun BrowserContent(
     val scope = rememberCoroutineScope()
     val root = remember { Environment.getExternalStorageDirectory() }
 
+    // Guias lembradas da última vez que o app foi usado
+    val restored = remember { TabStore.load(context) }
+    val restoredLive = restored?.let { it.tabs[it.active] }
+
     // Estado que sobrevive a girar a tela
-    var currentPath by rememberSaveable { mutableStateOf(root.absolutePath) }
-    var showHidden by rememberSaveable { mutableStateOf(AppSettings.showHiddenDefault) }
-    var sortName by rememberSaveable { mutableStateOf(SortKey.NAME.name) }
-    var ascending by rememberSaveable { mutableStateOf(true) }
+    var currentPath by rememberSaveable { mutableStateOf(restoredLive?.path ?: root.absolutePath) }
+    var showHidden by rememberSaveable { mutableStateOf(restoredLive?.hidden ?: AppSettings.showHiddenDefault) }
+    var sortName by rememberSaveable { mutableStateOf(restoredLive?.sort ?: SortKey.NAME.name) }
+    var ascending by rememberSaveable { mutableStateOf(restoredLive?.ascending ?: true) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
 
@@ -232,8 +238,10 @@ private fun BrowserContent(
     var selectMenuOpen by remember { mutableStateOf(false) }
 
     // Guias: guarda as inativas (a guia ativa é o estado "ao vivo" desta tela)
-    var tabsRaw by rememberSaveable { mutableStateOf("") }
-    var activeTab by rememberSaveable { mutableStateOf(0) }
+    var tabsRaw by rememberSaveable {
+        mutableStateOf(if (restored != null && restored.tabs.size > 1) encodeTabs(restored.tabs) else "")
+    }
+    var activeTab by rememberSaveable { mutableStateOf(restored?.active ?: 0) }
     val tabs = remember(tabsRaw) { decodeTabs(tabsRaw) }
     var selectedBytes by remember { mutableStateOf<Long?>(null) }
 
@@ -249,6 +257,12 @@ private fun BrowserContent(
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
+    // Rolagem a devolver quando a lista da guia terminar de carregar (índice, deslocamento)
+    var pendingScroll by remember {
+        mutableStateOf(
+            restoredLive?.let { if (it.scrollIndex > 0 || it.scrollOffset > 0) it.scrollIndex to it.scrollOffset else null }
+        )
+    }
 
     // Quanto do armazenamento está usado (mostrado ao lado do caminho)
     val usedPercent = remember(refreshKey) {
@@ -267,8 +281,10 @@ private fun BrowserContent(
     var sortMenuOpen by remember { mutableStateOf(false) }
     // Ao mudar a ordenação (ou de pasta), volta ao primeiro item da lista
     LaunchedEffect(currentPath, sortName, ascending) {
-        listState.scrollToItem(0)
-        gridState.scrollToItem(0)
+        if (pendingScroll == null) {
+            listState.scrollToItem(0)
+            gridState.scrollToItem(0)
+        }
     }
 
     val current = File(currentPath)
@@ -290,6 +306,15 @@ private fun BrowserContent(
     }
     val rawEntries: List<FileEntry> = if (listing.first == currentPath) listing.second else emptyList()
     val metaByPath = remember(rawEntries) { rawEntries.associateBy { it.file.absolutePath } }
+    // Ao trocar de guia (ou abrir o app), devolve a rolagem que ela tinha
+    LaunchedEffect(pendingScroll, listing) {
+        val p = pendingScroll
+        if (p != null && listing.first == currentPath) {
+            listState.scrollToItem(p.first, p.second)
+            gridState.scrollToItem(p.first, p.second)
+            pendingScroll = null
+        }
+    }
 
     // Tamanho das pastas (só calculado ao ordenar por tamanho; chega pasta por pasta)
     var folderSizes by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
@@ -469,12 +494,24 @@ private fun BrowserContent(
 
     fun tabTitle(path: String): String = if (path == root.absolutePath) "Local" else File(path).name.ifEmpty { "/" }
 
-    fun liveTab() = TabData(currentPath, sortName, ascending, showHidden)
+    fun liveTab(): TabData {
+        val index: Int
+        val offset: Int
+        if (AppSettings.gridMode) {
+            index = gridState.firstVisibleItemIndex
+            offset = gridState.firstVisibleItemScrollOffset
+        } else {
+            index = listState.firstVisibleItemIndex
+            offset = listState.firstVisibleItemScrollOffset
+        }
+        return TabData(currentPath, sortName, ascending, showHidden, index, offset)
+    }
 
     fun applyTabs(list: List<TabData>, newActive: Int) {
         tabsRaw = encodeTabs(list)
         activeTab = newActive
         val t = list[newActive]
+        pendingScroll = t.scrollIndex to t.scrollOffset
         currentPath = t.path
         sortName = t.sort
         ascending = t.ascending
@@ -512,6 +549,24 @@ private fun BrowserContent(
             else -> activeTab
         }
         applyTabs(list, newActive.coerceIn(0, list.lastIndex))
+    }
+
+    // Guarda as guias (pasta, ordenação e rolagem) para o app abrir como você deixou
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            listOf(
+                currentPath, sortName, ascending, showHidden, tabsRaw, activeTab,
+                listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
+                gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset
+            )
+        }.collectLatest {
+            delay(600)
+            val list = decodeTabs(tabsRaw).toMutableList()
+            if (list.isEmpty()) list.add(liveTab())
+            val at = activeTab.coerceIn(0, list.lastIndex)
+            list[at] = liveTab()
+            TabStore.save(context, list, at)
+        }
     }
 
     BackHandler(enabled = active && selected.isNotEmpty()) { selected = emptySet() }
