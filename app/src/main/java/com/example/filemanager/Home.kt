@@ -285,6 +285,7 @@ fun HomeScreen(storage: File, onOpenFolder: (File) -> Unit, onOpenTool: (String)
                     DrawerSection("FERRAMENTAS")
                     DrawerEntry("📊", "Analisar armazenamento", null, false) { go { onOpenTool(TOOL_SPACE) } }
                     DrawerEntry("👯", "Achar duplicados", null, false) { go { onOpenTool(TOOL_DUPLICATES) } }
+                    DrawerEntry("💿", "Ferramentas de disco", null, false) { go { onOpenTool(TOOL_DISC) } }
                     DrawerEntry("⚙️", "Configurações", null, false) { go { onOpenTool(TOOL_SETTINGS) } }
                     Spacer(Modifier.height(24.dp))
                 }

@@ -190,9 +190,11 @@ object Thumbnails {
 
 /** Ícone do arquivo: miniatura quando existir; senão um quadrado colorido com o tipo. */
 @Composable
-internal fun FileIcon(file: File, size: Dp, modifier: Modifier = Modifier, entry: FileEntry? = null) {
+internal fun FileIcon(file: File, baseSize: Dp, modifier: Modifier = Modifier, entry: FileEntry? = null) {
     val context = LocalContext.current
-    val px = with(LocalDensity.current) { size.roundToPx() }
+    val size = baseSize * AppSettings.iconScale
+    val density = LocalDensity.current
+    val px = with(density) { size.roundToPx() }
     // Sem os dados prontos, lê uma vez e guarda (não consulta o armazenamento a cada recomposição)
     val fallback = remember(file.absolutePath, entry) { if (entry == null) FileOps.entryOf(file) else null }
     val info = entry ?: fallback ?: FileEntry(file, false, 0L, 0L)
@@ -236,7 +238,7 @@ internal fun FileIcon(file: File, size: Dp, modifier: Modifier = Modifier, entry
         ) {
             Text(
                 text = label,
-                fontSize = (size.value * (if (isEmoji) 0.5f else 0.26f)).sp,
+                fontSize = with(density) { (size * (if (isEmoji) 0.5f else 0.26f)).toSp() },
                 maxLines = 1,
                 softWrap = false,
                 color = Color.White

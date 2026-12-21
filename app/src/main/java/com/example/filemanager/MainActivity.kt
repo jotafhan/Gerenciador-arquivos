@@ -18,6 +18,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 
@@ -60,12 +63,18 @@ class MainActivity : ComponentActivity() {
                 dark -> darkColorScheme()
                 else -> lightColorScheme()
             }
-            MaterialTheme(colorScheme = colors) {
-                Surface {
-                    if (hasAccess.value) {
-                        FileBrowserScreen()
-                    } else {
-                        PermissionScreen(onRequest = ::requestAccess)
+            // Tamanho do texto escolhido em Configurações (multiplica o do sistema)
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * AppSettings.textScale)
+            ) {
+                MaterialTheme(colorScheme = colors) {
+                    Surface {
+                        if (hasAccess.value) {
+                            FileBrowserScreen()
+                        } else {
+                            PermissionScreen(onRequest = ::requestAccess)
+                        }
                     }
                 }
             }

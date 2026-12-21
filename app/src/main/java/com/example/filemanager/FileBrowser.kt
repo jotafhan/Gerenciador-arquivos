@@ -711,6 +711,15 @@ private fun BrowserContent(
                                         onOpenTool(TOOL_HTTP)
                                     }
                                 )
+                                DropdownMenuItem(
+                                    text = { Text("Ferramentas de disco") },
+                                    onClick = {
+                                        moreOpen = false
+                                        DiscHub.files = files
+                                        selected = emptySet()
+                                        onOpenTool(TOOL_DISC)
+                                    }
+                                )
                                 if (one != null) {
                                     DropdownMenuItem(
                                         text = { Text("Abrir") },
@@ -960,6 +969,14 @@ private fun BrowserContent(
                                     }
                                 )
                                 DropdownMenuItem(
+                                    text = { Text("Ferramentas de disco (esta pasta)") },
+                                    onClick = {
+                                        menuOpen = false
+                                        DiscHub.folder = current
+                                        onOpenTool(TOOL_DISC)
+                                    }
+                                )
+                                DropdownMenuItem(
                                     text = { Text("Rede") },
                                     onClick = {
                                         menuOpen = false
@@ -1046,8 +1063,12 @@ private fun BrowserContent(
                         onDragCancel = { total = 0f },
                         onDragEnd = {
                             if (tabs.size > 1 && selected.isEmpty()) {
-                                if (total < -200f && activeTab < tabs.size - 1) switchTab(activeTab + 1)
-                                else if (total > 200f && activeTab > 0) switchTab(activeTab - 1)
+                                if (total < -200f) {
+                                    // Na última aba, deslizar de novo abre uma aba nova (na pasta atual)
+                                    if (activeTab < tabs.size - 1) switchTab(activeTab + 1) else newTab(currentPath)
+                                } else if (total > 200f && activeTab > 0) {
+                                    switchTab(activeTab - 1)
+                                }
                             }
                         },
                         onHorizontalDrag = { _, dragAmount -> total += dragAmount }
@@ -1100,7 +1121,7 @@ private fun BrowserContent(
             } else {
                 if (gridMode) {
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(96.dp),
+                        columns = GridCells.Adaptive(96.dp * AppSettings.iconScale),
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(6.dp)

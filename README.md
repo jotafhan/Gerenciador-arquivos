@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.16.1)
+# Ark Gerenciador (v0.17.0)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -48,6 +48,16 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 **Link local (servidor HTTP):** menu lateral > Compartilhar por link local, ou selecione itens e use ⋮ > Compartilhar link local. Liga um servidor só de leitura e mostra o endereço (http://IP:porta/código/), QR code, copiar e enviar o link. Outro aparelho na mesma rede abre no navegador, navega pelas pastas, baixa arquivos (com retomada) ou a pasta inteira em ZIP. O código no endereço muda a cada vez que o servidor liga. Fica ativo em segundo plano com notificação e botão Parar.
 
+**Ferramentas de disco:** menu lateral > Ferramentas de disco, ⋮ > Ferramentas de disco (esta pasta), ou selecione itens e use ⋮ > Ferramentas de disco. Funciona em lote numa pasta (com ou sem subpastas) ou nos itens escolhidos:
+- ISO → CSO e CSO → ISO (formato CISO, o do PSP e PS2). Compressão rápida, normal ou máxima. ZSO (LZ4) ainda não.
+- Mesclar BINs: junta os BINs de uma CUE (uma faixa por arquivo) num só e recalcula os INDEX. A CUE e o BIN novos ficam na pasta "Mesclado", com o mesmo nome da CUE original.
+- Playlists .m3u: acha os jogos de vários discos pelo "(Disc 1)", "(Disc 2)"... e cria a .m3u (de .cue, .chd, .iso, .cso, .pbp ou .gdi). Não sobrescreve as que já existem.
+- "Apagar os originais depois" (desligado por padrão, com confirmação) remove o original só depois que o novo arquivo foi criado com sucesso.
+
+**Tamanhos:** Configurações > Tamanhos: tamanho do texto (80% a 160%, vale para o app inteiro) e dos ícones dos arquivos (70% a 160%, inclui a grade). O botão Padrão volta a 100%.
+
+**Abas:** deslizar para a esquerda na última aba abre uma aba nova (na pasta atual). O gesto só existe com duas ou mais abas.
+
 **Abas:** com mais de uma aba aberta, deslizar para a esquerda ou para a direita na lista troca de aba. As abas ficam no estilo sublinhado (a ativa tem uma linha colorida e o ✕), cada uma lembra onde a lista estava rolada, e o app abre onde você parou (no navegador, com as mesmas abas, pastas e rolagem, ou na tela Início).
 
 **Ícone:** ícone próprio (pasta branca com frente verde-limão sobre azul), adaptativo, com versão monocromática para o tema de ícones do Android 13 ou mais novo.
@@ -85,4 +95,4 @@ O workflow sempre gera o APK de teste (`app-debug-apk`). Se você cadastrar a ch
 - Em Android 15 o serviço de sincronização pode ser limitado a algumas horas por dia.
 
 ## Próximas fases
-envio pelo navegador no link local (com senha), ícones vetoriais, ferramentas de disco (ISO, CSO, CHD), paisagem/tablets.
+envio pelo navegador no link local (com senha), ícones vetoriais, CHD (precisa de um chdman para Android), paisagem/tablets.
