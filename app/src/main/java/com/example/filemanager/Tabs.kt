@@ -117,7 +117,7 @@ internal fun TabStrip(
     }
     LazyRow(state = rowState, verticalAlignment = Alignment.CenterVertically) {
         item {
-            Text("⌂", modifier = Modifier.clickable(onClick = onHome).padding(horizontal = 10.dp, vertical = 8.dp))
+            AppIcon("⌂", modifier = Modifier.clickable(onClick = onHome).padding(horizontal = 10.dp, vertical = 8.dp))
         }
         itemsIndexed(titles) { index, title ->
             val isActive = index == active
@@ -151,7 +151,7 @@ internal fun TabStrip(
             }
         }
         item {
-            Text("＋", modifier = Modifier.clickable(onClick = onNew).padding(horizontal = 10.dp, vertical = 8.dp))
+            AppIcon("＋", modifier = Modifier.clickable(onClick = onNew).padding(horizontal = 10.dp, vertical = 8.dp))
         }
     }
 }
@@ -201,7 +201,7 @@ internal fun BreadcrumbBar(
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("📊")
+                    AppIcon("📊")
                     Text("  $usedPercent%", style = MaterialTheme.typography.labelLarge)
                 }
             }

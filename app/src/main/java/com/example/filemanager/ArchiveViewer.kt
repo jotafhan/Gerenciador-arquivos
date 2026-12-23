@@ -178,7 +178,7 @@ internal fun ArchiveViewerScreen(archive: File, onClose: () -> Unit) {
                 navigationIcon = {
                     TextButton(onClick = {
                         if (prefix.isNotEmpty()) prefix = prefix.substringBeforeLast('/', "") else onClose()
-                    }) { Text("←") }
+                    }) { AppIcon("←") }
                 },
                 actions = {
                     TextButton(
@@ -268,11 +268,11 @@ private fun ViewerRow(node: ViewerNode, onClick: () -> Unit, onMore: () -> Unit)
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(emoji, style = MaterialTheme.typography.titleLarge)
+        AppIcon(emoji)
         Column(modifier = Modifier.weight(1f)) {
             Text(node.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodySmall)
         }
-        TextButton(onClick = onMore) { Text("⋮") }
+        TextButton(onClick = onMore) { AppIcon("⋮") }
     }
 }

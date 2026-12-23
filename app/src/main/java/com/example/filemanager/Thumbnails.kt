@@ -236,13 +236,17 @@ internal fun FileIcon(file: File, baseSize: Dp, modifier: Modifier = Modifier, e
             modifier = modifier.size(size).clip(shape).background(background),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = label,
-                fontSize = with(density) { (size * (if (isEmoji) 0.5f else 0.26f)).toSp() },
-                maxLines = 1,
-                softWrap = false,
-                color = Color.White
-            )
+            if (isEmoji) {
+                AppIcon(label, tint = Color.White, size = size * 0.55f)
+            } else {
+                Text(
+                    text = label,
+                    fontSize = with(density) { (size * 0.26f).toSp() },
+                    maxLines = 1,
+                    softWrap = false,
+                    color = Color.White
+                )
+            }
         }
     }
 }

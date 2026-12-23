@@ -106,7 +106,7 @@ internal fun LocalServerScreen(storage: File, onClose: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Link local") },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } }
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } }
             )
         }
     ) { padding ->
@@ -166,7 +166,7 @@ internal fun LocalServerScreen(storage: File, onClose: () -> Unit) {
             }
             LocalServer.roots.forEach { f ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (f.isDirectory) "📁" else iconFor(f))
+                    AppIcon(if (f.isDirectory) "📁" else iconFor(f))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(f.name.ifEmpty { f.absolutePath }, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -178,7 +178,7 @@ internal fun LocalServerScreen(storage: File, onClose: () -> Unit) {
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    TextButton(onClick = { LocalServer.removeRoot(f) }) { Text("✕") }
+                    TextButton(onClick = { LocalServer.removeRoot(f) }) { AppIcon("✕") }
                 }
             }
             OutlinedButton(onClick = { pickFolder = true }) { Text("＋ Adicionar pasta") }

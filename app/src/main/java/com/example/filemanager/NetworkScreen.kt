@@ -63,7 +63,11 @@ import java.util.UUID
 /** Tela "Rede": lista de conexões salvas e, ao tocar numa, o navegador do servidor. */
 @Composable
 internal fun NetworkScreen(storage: File, onClose: () -> Unit) {
-    var connection by remember { mutableStateOf<Connection?>(null) }
+    var connection by remember {
+        val wanted = TransferHub.openConnectionId
+        TransferHub.openConnectionId = null
+        mutableStateOf<Connection?>(wanted?.let { id -> ConnectionStore.items.firstOrNull { it.id == id } })
+    }
     val conn = connection
     if (conn == null) {
         ConnectionsScreen(onClose = onClose, onConnect = { connection = it })
@@ -94,7 +98,7 @@ private fun ConnectionsScreen(onClose: () -> Unit, onConnect: (Connection) -> Un
         topBar = {
             TopAppBar(
                 title = { Text("Rede") },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } },
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } },
                 actions = { TextButton(onClick = { creating = true }) { Text("＋ Nova") } }
             )
         }
@@ -116,7 +120,7 @@ private fun ConnectionsScreen(onClose: () -> Unit, onConnect: (Connection) -> Un
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(protocolIcon(c.protocol), style = MaterialTheme.typography.headlineSmall)
+                        AppIcon(protocolIcon(c.protocol), size = 28.dp)
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
                             Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -129,7 +133,7 @@ private fun ConnectionsScreen(onClose: () -> Unit, onConnect: (Connection) -> Un
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        TextButton(onClick = { actionsFor = c }) { Text("⋮") }
+                        TextButton(onClick = { actionsFor = c }) { AppIcon("⋮") }
                     }
                     HorizontalDivider()
                 }
@@ -429,18 +433,18 @@ private fun RemoteBrowser(conn: Connection, storage: File, onBack: () -> Unit) {
             if (selected.isNotEmpty()) {
                 TopAppBar(
                     title = { Text("${selected.size} selecionado(s)") },
-                    navigationIcon = { TextButton(onClick = { selected = emptySet() }) { Text("✕") } },
+                    navigationIcon = { TextButton(onClick = { selected = emptySet() }) { AppIcon("✕") } },
                     actions = {
-                        TextButton(onClick = { dialog = RemoteDialog.DownloadTo(chosen) }) { Text("⬇️") }
+                        TextButton(onClick = { dialog = RemoteDialog.DownloadTo(chosen) }) { AppIcon("⬇️") }
                         TextButton(onClick = {
                             TransferHub.remoteClip = RemoteClip(conn, chosen)
                             selected = emptySet()
                             say("Copiado. Volte e toque em Colar aqui numa pasta do celular")
-                        }) { Text("📋") }
+                        }) { AppIcon("📋") }
                         if (chosen.size == 1) {
-                            TextButton(onClick = { dialog = RemoteDialog.Rename(chosen.first()) }) { Text("✏️") }
+                            TextButton(onClick = { dialog = RemoteDialog.Rename(chosen.first()) }) { AppIcon("✏️") }
                         }
-                        TextButton(onClick = { dialog = RemoteDialog.Delete(chosen) }) { Text("🗑️") }
+                        TextButton(onClick = { dialog = RemoteDialog.Delete(chosen) }) { AppIcon("🗑️") }
                     }
                 )
             } else {
@@ -458,12 +462,12 @@ private fun RemoteBrowser(conn: Connection, storage: File, onBack: () -> Unit) {
                         }
                     },
                     navigationIcon = {
-                        TextButton(onClick = { if (canGoUp) goUp() else onBack() }) { Text("←") }
+                        TextButton(onClick = { if (canGoUp) goUp() else onBack() }) { AppIcon("←") }
                     },
                     actions = {
-                        TextButton(onClick = { refresh++ }) { Text("🔄") }
+                        TextButton(onClick = { refresh++ }) { AppIcon("🔄") }
                         Box {
-                            TextButton(onClick = { menuOpen = true }) { Text("⋮") }
+                            TextButton(onClick = { menuOpen = true }) { AppIcon("⋮") }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
                                     text = { Text("Nova pasta") },
@@ -547,10 +551,7 @@ private fun RemoteBrowser(conn: Connection, storage: File, onBack: () -> Unit) {
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                if (e.isDir) "📁" else iconFor(File(e.name)),
-                                style = MaterialTheme.typography.headlineSmall
-                            )
+                            AppIcon(if (e.isDir) "📁" else iconFor(File(e.name)), size = 28.dp)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis)

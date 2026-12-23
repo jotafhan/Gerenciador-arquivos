@@ -165,6 +165,9 @@ class RemoteClip(val connection: Connection, val entries: List<RemoteEntry>)
 object TransferHub {
     var localClip by mutableStateOf<LocalClip?>(null)
     var remoteClip by mutableStateOf<RemoteClip?>(null)
+
+    /** Conexão a abrir assim que a tela de Rede aparecer (usado por "Enviar para..."). */
+    var openConnectionId: String? = null
 }
 
 /** Envio e download de vários itens (arquivos e pastas), com progresso e cancelamento. */

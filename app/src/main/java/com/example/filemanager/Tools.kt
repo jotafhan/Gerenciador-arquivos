@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -153,7 +154,7 @@ private fun SizeRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(icon, style = MaterialTheme.typography.titleMedium)
+            AppIcon(icon)
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) {
@@ -250,11 +251,17 @@ internal fun CategoryScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("${cat.icon} ${cat.label}") },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppIcon(cat.icon)
+                        Spacer(Modifier.width(10.dp))
+                        Text(cat.label)
+                    }
+                },
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } },
                 actions = {
                     Box {
-                        TextButton(onClick = { menuOpen = true }) { Text("⋮") }
+                        TextButton(onClick = { menuOpen = true }) { AppIcon("⋮") }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             SortKey.entries.forEach { key ->
                                 val arrow = if (key == sortKey) {
@@ -388,7 +395,7 @@ internal fun DuplicatesScreen(storage: File, onClose: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Duplicados") },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } },
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } },
                 actions = {
                     TextButton(
                         enabled = !current.isNullOrEmpty() && !busy,

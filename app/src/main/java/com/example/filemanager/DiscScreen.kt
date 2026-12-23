@@ -232,7 +232,7 @@ internal fun DiscScreen(storage: File, onClose: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Ferramentas de disco") },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } }
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } }
             )
         }
     ) { padding ->

@@ -198,10 +198,10 @@ internal fun AppsScreen(storage: File, onClose: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Aplicativos") },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } },
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } },
                 actions = {
                     Box {
-                        TextButton(onClick = { menuOpen = true }) { Text("⋮") }
+                        TextButton(onClick = { menuOpen = true }) { AppIcon("⋮") }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             SortKey.entries.forEach { key ->
                                 val arrow = if (key == sortKey) {

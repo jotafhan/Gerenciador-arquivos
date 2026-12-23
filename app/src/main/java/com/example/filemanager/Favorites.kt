@@ -121,7 +121,7 @@ internal fun FavoritesScreen(storage: File, onClose: () -> Unit, onShowInFolder:
         topBar = {
             TopAppBar(
                 title = { Text("Favoritos") },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } }
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } }
             )
         }
     ) { padding ->

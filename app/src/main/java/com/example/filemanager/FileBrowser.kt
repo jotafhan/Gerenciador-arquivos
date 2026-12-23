@@ -50,6 +50,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,6 +98,9 @@ private sealed interface DialogState {
     data class AddTo(val files: List<File>) : DialogState
     data class ExtractPassword(val file: File, val dest: File, val wrong: Boolean) : DialogState
     data class InstallApk(val file: File) : DialogState
+    data class Encrypt(val files: List<File>, val decrypt: Boolean) : DialogState
+    data class ConvertImages(val files: List<File>) : DialogState
+    data class SendTo(val files: List<File>) : DialogState
 }
 
 /** Tela principal: o início (home) e o navegador de arquivos, com as ferramentas por cima. */
@@ -128,26 +135,51 @@ fun FileBrowserScreen() {
         }
     }
 
+    val wide = LocalConfiguration.current.screenWidthDp >= 900
     Box(Modifier.fillMaxSize()) {
-        BrowserContent(
-            refreshSignal = toolChanges,
-            onOpenTool = { tool = it },
-            jumpRequest = jumpTo,
-            onJumpHandled = { jumpTo = null },
-            active = !home && tool.isEmpty() && viewArchive == null,
-            onGoHome = { home = true },
-            onViewArchive = { viewArchive = it.absolutePath }
-        )
-        if (home) {
-            Surface(Modifier.fillMaxSize()) {
-                HomeScreen(
-                    storage = storage,
-                    onOpenFolder = { dir ->
-                        jumpTo = dir.absolutePath
-                        home = false
-                    },
-                    onOpenTool = { tool = it }
-                )
+        if (wide) {
+            // Tablet ou tela larga: o Início fica sempre à esquerda e o navegador ocupa o resto
+            Row(Modifier.fillMaxSize()) {
+                Surface(Modifier.width(380.dp).fillMaxHeight()) {
+                    HomeScreen(
+                        storage = storage,
+                        onOpenFolder = { dir -> jumpTo = dir.absolutePath },
+                        onOpenTool = { tool = it }
+                    )
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    BrowserContent(
+                        refreshSignal = toolChanges,
+                        onOpenTool = { tool = it },
+                        jumpRequest = jumpTo,
+                        onJumpHandled = { jumpTo = null },
+                        active = tool.isEmpty() && viewArchive == null,
+                        onGoHome = {},
+                        onViewArchive = { viewArchive = it.absolutePath }
+                    )
+                }
+            }
+        } else {
+            BrowserContent(
+                refreshSignal = toolChanges,
+                onOpenTool = { tool = it },
+                jumpRequest = jumpTo,
+                onJumpHandled = { jumpTo = null },
+                active = !home && tool.isEmpty() && viewArchive == null,
+                onGoHome = { home = true },
+                onViewArchive = { viewArchive = it.absolutePath }
+            )
+            if (home) {
+                Surface(Modifier.fillMaxSize()) {
+                    HomeScreen(
+                        storage = storage,
+                        onOpenFolder = { dir ->
+                            jumpTo = dir.absolutePath
+                            home = false
+                        },
+                        onOpenTool = { tool = it }
+                    )
+                }
             }
         }
         viewArchive?.let { path ->
@@ -157,6 +189,8 @@ fun FileBrowserScreen() {
         }
         if (tool.isNotEmpty()) {
             Surface(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Box(if (wide) Modifier.widthIn(max = 860.dp).fillMaxHeight() else Modifier.fillMaxSize()) {
                 ToolHost(
                     tool = tool,
                     storage = storage,
@@ -168,6 +202,8 @@ fun FileBrowserScreen() {
                         closeTool()
                     }
                 )
+                    }
+                }
             }
         }
 
@@ -661,33 +697,33 @@ private fun BrowserContent(
                         IconButton(
                             onClick = { dialog = DialogState.Delete(files) },
                             modifier = Modifier.size(40.dp)
-                        ) { Text("🗑️") }
+                        ) { AppIcon("🗑️") }
                         IconButton(
                             onClick = {
                                 clipboard = Clipboard(files.map { it.absolutePath }, move = false)
                                 selected = emptySet()
                             },
                             modifier = Modifier.size(40.dp)
-                        ) { Text("📋") }
+                        ) { AppIcon("📋") }
                         IconButton(
                             onClick = {
                                 clipboard = Clipboard(files.map { it.absolutePath }, move = true)
                                 selected = emptySet()
                             },
                             modifier = Modifier.size(40.dp)
-                        ) { Text("✂️") }
+                        ) { AppIcon("✂️") }
                         if (one != null) {
                             IconButton(
                                 onClick = { dialog = DialogState.Rename(one) },
                                 modifier = Modifier.size(40.dp)
-                            ) { Text("✏️") }
+                            ) { AppIcon("✏️") }
                         }
                         IconButton(
                             onClick = { dialog = DialogState.Details(files) },
                             modifier = Modifier.size(40.dp)
-                        ) { Text("ℹ️") }
+                        ) { AppIcon("ℹ️") }
                         Box {
-                            IconButton(onClick = { moreOpen = true }, modifier = Modifier.size(40.dp)) { Text("⋮") }
+                            IconButton(onClick = { moreOpen = true }, modifier = Modifier.size(40.dp)) { AppIcon("⋮") }
                             DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
                                 DropdownMenuItem(
                                     text = { Text("Compartilhar") },
@@ -720,6 +756,45 @@ private fun BrowserContent(
                                         onOpenTool(TOOL_DISC)
                                     }
                                 )
+                                if (files.all { it.isFile }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Criptografar...") },
+                                        onClick = {
+                                            moreOpen = false
+                                            dialog = DialogState.Encrypt(files, false)
+                                        }
+                                    )
+                                    if (files.all { it.extension.equals(FileCrypto.EXTENSION, ignoreCase = true) }) {
+                                        DropdownMenuItem(
+                                            text = { Text("Descriptografar...") },
+                                            onClick = {
+                                                moreOpen = false
+                                                dialog = DialogState.Encrypt(files, true)
+                                            }
+                                        )
+                                    }
+                                }
+                                val pictures = files.filter {
+                                    categoryOf(it) == Category.IMAGES && !it.extension.equals("svg", ignoreCase = true)
+                                }
+                                if (pictures.isNotEmpty()) {
+                                    DropdownMenuItem(
+                                        text = { Text("Converter imagens...") },
+                                        onClick = {
+                                            moreOpen = false
+                                            dialog = DialogState.ConvertImages(pictures)
+                                        }
+                                    )
+                                }
+                                if (ConnectionStore.items.isNotEmpty()) {
+                                    DropdownMenuItem(
+                                        text = { Text("Enviar para a rede...") },
+                                        onClick = {
+                                            moreOpen = false
+                                            dialog = DialogState.SendTo(files)
+                                        }
+                                    )
+                                }
                                 if (one != null) {
                                     DropdownMenuItem(
                                         text = { Text("Abrir") },
@@ -863,12 +938,12 @@ private fun BrowserContent(
                         )
                     },
                     navigationIcon = {
-                        TextButton(onClick = onGoHome) { Text("☰") }
+                        TextButton(onClick = onGoHome) { AppIcon("☰") }
                     },
                     actions = {
-                        IconButton(onClick = { searching = true }) { Text("🔍") }
+                        IconButton(onClick = { searching = true }) { AppIcon("🔍") }
                         Box {
-                            TextButton(onClick = { menuOpen = true }) { Text("⋮") }
+                            TextButton(onClick = { menuOpen = true }) { AppIcon("⋮") }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
                                     text = { Text("Buscar") },
@@ -1408,6 +1483,80 @@ private fun BrowserContent(
             onResult = { msg -> say(msg) }
         )
         is DialogState.Details -> DetailsDialog(files = d.files, onDismiss = { dialog = null })
+        is DialogState.Encrypt -> EncryptDialog(
+            decrypt = d.decrypt,
+            count = d.files.size,
+            onDismiss = { dialog = null },
+            onConfirm = { password, deleteOriginal ->
+                dialog = null
+                val list = d.files
+                val dec = d.decrypt
+                runArchiveOp(
+                    if (dec) "Descriptografando..." else "Criptografando...",
+                    if (dec) "Arquivos descriptografados" else "Arquivos criptografados"
+                ) { progress ->
+                    progress.total = list.sumOf { it.length() }
+                    val errors = ArrayList<String>()
+                    for (f in list) {
+                        progress.check()
+                        progress.label = f.name
+                        val parent = f.parentFile ?: continue
+                        val destName = when {
+                            !dec -> f.name + "." + FileCrypto.EXTENSION
+                            f.extension.equals(FileCrypto.EXTENSION, ignoreCase = true) -> f.nameWithoutExtension
+                            else -> f.name + ".dec"
+                        }
+                        val dest = FileOps.uniqueTarget(parent, destName)
+                        try {
+                            if (dec) FileCrypto.decrypt(f, dest, password.toCharArray(), progress)
+                            else FileCrypto.encrypt(f, dest, password.toCharArray(), progress)
+                            if (deleteOriginal) f.delete()
+                        } catch (e: OperationCancelledException) {
+                            throw e
+                        } catch (e: Exception) {
+                            errors.add("${f.name}: ${e.message ?: e.javaClass.simpleName}")
+                        }
+                    }
+                    errors
+                }
+            }
+        )
+        is DialogState.ConvertImages -> ConvertImagesDialog(
+            count = d.files.size,
+            onDismiss = { dialog = null },
+            onConfirm = { format, quality, maxSide, deleteOriginal ->
+                dialog = null
+                val list = d.files
+                runArchiveOp("Convertendo imagens...", "Imagens convertidas") { progress ->
+                    progress.total = list.size.toLong()
+                    val errors = ArrayList<String>()
+                    for (f in list) {
+                        progress.check()
+                        progress.label = f.name
+                        val parent = f.parentFile ?: continue
+                        val dest = FileOps.uniqueTarget(parent, f.nameWithoutExtension + "." + format.extension)
+                        try {
+                            ImageConvert.convert(f, dest, format, quality, maxSide)
+                            if (deleteOriginal) f.delete()
+                        } catch (e: Exception) {
+                            errors.add("${f.name}: ${e.message ?: e.javaClass.simpleName}")
+                        }
+                        progress.done += 1
+                    }
+                    errors
+                }
+            }
+        )
+        is DialogState.SendTo -> SendToDialog(
+            onDismiss = { dialog = null },
+            onPick = { c ->
+                dialog = null
+                TransferHub.localClip = LocalClip(d.files.map { it.absolutePath }, false)
+                TransferHub.openConnectionId = c.id
+                selected = emptySet()
+                onOpenTool(TOOL_NETWORK)
+            }
+        )
         null -> {}
     }
 }
@@ -1447,7 +1596,7 @@ internal fun TrashScreen(storage: File, onClose: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Lixeira") },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } },
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } },
                 actions = {
                     TextButton(onClick = { confirmEmpty = true }, enabled = items.isNotEmpty()) {
                         Text("Esvaziar")
@@ -1475,7 +1624,7 @@ internal fun TrashScreen(storage: File, onClose: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(iconFor(entry.item), style = MaterialTheme.typography.titleLarge)
+                            AppIcon(iconFor(entry.item))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = entry.item.name,

@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.18.0)
+# Ark Gerenciador (v0.19.0)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -50,6 +50,16 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 **Receber arquivos pelo navegador:** na tela do link local, ligue "Permitir envio pelo navegador" (desligado por padrão). O app gera uma senha de 6 dígitos (dá para trocar) e uma pasta de destino (padrão: Download). O outro aparelho abre a página de envio (link na tela, ou o botão "Enviar arquivos para o celular" na página inicial), digita a senha e envia vários arquivos, com porcentagem. Arquivos de mesmo nome não são sobrescritos (ganham "(1)"). Cinco senhas erradas bloqueiam aquele aparelho por alguns minutos. A senha e os arquivos viajam sem criptografia (http).
 
+**Ícones:** os emojis da interface foram trocados por ícones vetoriais (menus, barras, tipos de arquivo, menu lateral, Início). Se algum símbolo não tiver desenho, o app mostra o emoji como antes.
+
+**Criptografar arquivos:** selecione arquivos (não pastas) e use ⋮ > Criptografar. Cria `nome.ark` ao lado do original (AES-256-GCM, chave derivada da senha com PBKDF2). Para abrir, selecione o `.ark` e use ⋮ > Descriptografar. Senha errada ou arquivo alterado dá erro. Sem a senha não há como recuperar o arquivo. Para pastas, compacte antes.
+
+**Converter imagens:** selecione imagens e use ⋮ > Converter imagens. Formatos JPEG, PNG e WebP, qualidade, lado maior (até 4096, 2048, 1280, 1024 ou 720 px) e opção de apagar o original. Fotos giradas pelo EXIF saem na posição certa.
+
+**Enviar para a rede:** selecione itens e use ⋮ > Enviar para a rede. Escolha a conexão: a tela de Rede abre nela com o botão "Enviar para cá", e você navega até a pasta de destino.
+
+**Telas largas (tablets, 900 dp ou mais):** o Início fica fixo à esquerda e o navegador ocupa o resto; as ferramentas abrem centralizadas, com largura máxima. Em celular na vertical nada muda.
+
 **Ferramentas de disco:** menu lateral > Ferramentas de disco, ⋮ > Ferramentas de disco (esta pasta), ou selecione itens e use ⋮ > Ferramentas de disco. Funciona em lote numa pasta (com ou sem subpastas) ou nos itens escolhidos:
 - ISO → CSO e CSO → ISO (formato CISO, o do PSP e PS2). Compressão rápida, normal ou máxima. ZSO (LZ4) ainda não.
 - Mesclar BINs: se não achar nada, o cartão explica o motivo (sem .cue, BIN que falta, etc.). Junta os BINs de uma CUE (uma faixa por arquivo) num só e recalcula os INDEX. A CUE e o BIN novos ficam na pasta "Mesclado", com o mesmo nome da CUE original.
@@ -97,4 +107,4 @@ O workflow sempre gera o APK de teste (`app-debug-apk`). Se você cadastrar a ch
 - Em Android 15 o serviço de sincronização pode ser limitado a algumas horas por dia.
 
 ## Próximas fases
-ícones vetoriais, CHD (precisa de um chdman para Android), paisagem/tablets.
+CHD (precisa de um chdman para Android), assinar APK, painéis duplos de verdade (dois navegadores lado a lado) em tablets.

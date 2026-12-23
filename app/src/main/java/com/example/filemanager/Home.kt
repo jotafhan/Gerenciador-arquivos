@@ -319,7 +319,7 @@ fun HomeScreen(storage: File, onOpenFolder: (File) -> Unit, onOpenTool: (String)
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Text("☰", color = palette.text, fontSize = 22.sp)
+                            AppIcon("☰", tint = palette.text, size = 24.dp)
                         }
                     }
                 }
@@ -365,7 +365,7 @@ fun HomeScreen(storage: File, onOpenFolder: (File) -> Unit, onOpenTool: (String)
                             modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(LIME),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("📊", fontSize = 26.sp)
+                            AppIcon("📊", tint = Color.Black, size = 26.dp)
                         }
                         Column(modifier = Modifier.padding(start = 16.dp)) {
                             Text(
@@ -420,7 +420,7 @@ fun HomeScreen(storage: File, onOpenFolder: (File) -> Unit, onOpenTool: (String)
                                     .background(palette.card),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("📁", fontSize = 24.sp)
+                                AppIcon("📁", tint = palette.text, size = 24.dp)
                             }
                             Text(
                                 folder.name.ifEmpty { "/" },
@@ -463,7 +463,7 @@ private fun TileRow(tiles: List<HomeTile>) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(tile.icon, fontSize = 20.sp)
+                AppIcon(tile.icon, tint = TILE_TEXT, size = 24.dp)
                 Column {
                     Text(
                         tile.bytes?.let { sizeText(it) } ?: "—",
@@ -506,7 +506,7 @@ private fun NavItem(icon: String, label: String, palette: HomePalette, onClick: 
         modifier = modifier.clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(icon, fontSize = 24.sp)
+        AppIcon(icon, tint = palette.text, size = 24.dp)
         Text(label, color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
@@ -528,7 +528,7 @@ private fun DrawerEntry(icon: String, label: String, badge: String?, selected: B
             label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             selected = selected,
             onClick = onClick,
-            icon = { Text(icon) },
+            icon = { AppIcon(icon) },
             badge = { Text(badge, style = MaterialTheme.typography.labelMedium) },
             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
         )
@@ -537,7 +537,7 @@ private fun DrawerEntry(icon: String, label: String, badge: String?, selected: B
             label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             selected = selected,
             onClick = onClick,
-            icon = { Text(icon) },
+            icon = { AppIcon(icon) },
             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
         )
     }

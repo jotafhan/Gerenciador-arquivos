@@ -76,7 +76,7 @@ internal fun SettingsScreen(onClose: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Configurações") },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } }
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } }
             )
         }
     ) { padding ->
@@ -137,7 +137,7 @@ internal fun SettingsScreen(onClose: () -> Unit) {
                         modifier = Modifier.size((44f * v).dp).clip(CircleShape).background(Color(0xFF2A3F9F)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("📁", fontSize = with(LocalDensity.current) { (44f * v * 0.5f).dp.toSp() })
+                        AppIcon("📁", tint = Color.White, size = (44f * v * 0.55f).dp)
                     }
                 }
             ) {

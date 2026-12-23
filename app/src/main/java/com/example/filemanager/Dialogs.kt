@@ -90,7 +90,7 @@ private fun FolderRow(icon: String, name: String, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 10.dp)
     ) {
-        Text(icon)
+        AppIcon(icon)
         Spacer(Modifier.width(12.dp))
         Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

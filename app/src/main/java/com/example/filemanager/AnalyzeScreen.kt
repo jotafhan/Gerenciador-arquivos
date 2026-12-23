@@ -172,10 +172,10 @@ internal fun SpaceScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     },
-                    navigationIcon = { TextButton(onClick = onClose) { Text("←") } },
+                    navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } },
                     actions = {
                         if (r != null || failure != null) {
-                            TextButton(onClick = { runKey++ }) { Text("🔄") }
+                            TextButton(onClick = { runKey++ }) { AppIcon("🔄") }
                         }
                     }
                 )
@@ -269,7 +269,7 @@ private fun ScanRing(modifier: Modifier = Modifier) {
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center
         ) {
-            Text("📊", fontSize = 36.sp)
+            AppIcon("📊", size = 36.dp)
         }
     }
 }
@@ -542,7 +542,7 @@ private fun ReviewScreen(
         topBar = {
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { TextButton(onClick = onClose) { Text("←") } },
+                navigationIcon = { TextButton(onClick = onClose) { AppIcon("←") } },
                 actions = {
                     TextButton(
                         onClick = {
