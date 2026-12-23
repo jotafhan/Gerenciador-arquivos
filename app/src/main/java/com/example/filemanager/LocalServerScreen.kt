@@ -10,6 +10,7 @@ import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +27,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -69,6 +72,14 @@ private fun makeQr(text: String): ImageBitmap? = runCatching {
 internal fun LocalServerScreen(storage: File, onClose: () -> Unit) {
     val context = LocalContext.current
     var pickFolder by remember { mutableStateOf(false) }
+    var pickUploadDir by remember { mutableStateOf(false) }
+    val prefs = remember { context.getSharedPreferences("ui", Context.MODE_PRIVATE) }
+    LaunchedEffect(Unit) {
+        if (LocalServer.uploadDir == null) {
+            LocalServer.uploadDir = prefs.getString("share_upload_dir", null)?.let { File(it) }?.takeIf { it.isDirectory }
+                ?: File(storage, "Download")
+        }
+    }
     var tick by remember { mutableIntStateOf(0) }
     val running = LocalServer.running
 
@@ -83,7 +94,12 @@ internal fun LocalServerScreen(storage: File, onClose: () -> Unit) {
     val url = LocalServer.url
     val qr = remember(url) { if (url.isEmpty()) null else makeQr(url) }
     val stats = remember(tick, running) {
-        "${LocalServer.requests.get()} pedido(s)  •  ${Formatter.formatFileSize(context, LocalServer.bytesSent.get())} enviados"
+        "${LocalServer.requests.get()} pedido(s)  •  ${Formatter.formatFileSize(context, LocalServer.bytesSent.get())} baixados" +
+            if (LocalServer.allowUpload) {
+                "  •  ${LocalServer.uploadedFiles.get()} arquivo(s) recebido(s) (${Formatter.formatFileSize(context, LocalServer.uploadedBytes.get())})"
+            } else {
+                ""
+            }
     }
 
     Scaffold(
@@ -166,16 +182,81 @@ internal fun LocalServerScreen(storage: File, onClose: () -> Unit) {
                 }
             }
             OutlinedButton(onClick = { pickFolder = true }) { Text("＋ Adicionar pasta") }
+
+            HorizontalDivider()
+            Text("Receber arquivos", style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        val on = !LocalServer.allowUpload
+                        LocalServer.allowUpload = on
+                        if (on && LocalServer.uploadPin.isBlank()) LocalServer.uploadPin = LocalServer.randomPin()
+                    },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Permitir envio pelo navegador")
+                    Text(
+                        "O outro aparelho abre a página de envio, digita a senha e manda arquivos para o celular",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = LocalServer.allowUpload, onCheckedChange = null)
+            }
+            if (LocalServer.allowUpload) {
+                OutlinedTextField(
+                    value = LocalServer.uploadPin,
+                    onValueChange = { v -> LocalServer.uploadPin = v.filter { it.isLetterOrDigit() }.take(12) },
+                    label = { Text("Senha de envio") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(onClick = { LocalServer.uploadPin = LocalServer.randomPin() }) { Text("Gerar outra senha") }
+                Text(
+                    "Os arquivos recebidos vão para:\n${LocalServer.uploadDir?.absolutePath ?: "—"}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedButton(onClick = { pickUploadDir = true }) { Text("Escolher pasta de destino") }
+                if (running) {
+                    Text("Página de envio:\n${url}_enviar", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("link de envio", url + "_enviar"))
+                        Toast.makeText(context, "Link de envio copiado", Toast.LENGTH_SHORT).show()
+                    }) { Text("Copiar link de envio") }
+                }
+            }
             Text(
                 "Quem tiver o link consegue baixar os itens acima enquanto o servidor estiver ativo. " +
-                    "O link muda a cada vez que o servidor é iniciado e nada pode ser enviado ou apagado por ele. " +
-                    "Use só em redes em que você confia.",
+                    "O link muda a cada vez que o servidor é iniciado. Use só em redes em que você confia. " +
+                    if (LocalServer.allowUpload) {
+                        "Com o envio ligado, quem tiver o link e a senha também grava arquivos no celular " +
+                            "(arquivos de mesmo nome não são sobrescritos); a senha e os arquivos viajam sem criptografia (http)."
+                    } else {
+                        "Com o envio desligado, nada pode ser enviado ou apagado por ele."
+                    },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 
+    if (pickUploadDir) {
+        FolderPickerDialog(
+            title = "Pasta que recebe os arquivos",
+            root = storage,
+            start = LocalServer.uploadDir ?: storage,
+            confirmLabel = "Receber aqui",
+            onDismiss = { pickUploadDir = false },
+            onPick = {
+                LocalServer.uploadDir = it
+                prefs.edit().putString("share_upload_dir", it.absolutePath).apply()
+                pickUploadDir = false
+            }
+        )
+    }
     if (pickFolder) {
         FolderPickerDialog(
             title = "Compartilhar pasta",

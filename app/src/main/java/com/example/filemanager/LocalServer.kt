@@ -21,6 +21,8 @@ import androidx.core.content.ContextCompat
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.EOFException
+import java.io.FileOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -31,10 +33,12 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -58,6 +62,19 @@ object LocalServer {
 
     val bytesSent = AtomicLong()
     val requests = AtomicInteger()
+
+    /** Envio de arquivos pelo navegador: desligado por padrão e sempre com senha. */
+    var allowUpload by mutableStateOf(false)
+    var uploadPin by mutableStateOf("")
+    var uploadDir by mutableStateOf<File?>(null)
+    val uploadedBytes = AtomicLong()
+    val uploadedFiles = AtomicInteger()
+    private val failures = ConcurrentHashMap<String, LongArray>() // endereço -> [erros, início da janela]
+
+    fun randomPin(): String {
+        val r = SecureRandom()
+        return (1..6).map { r.nextInt(10) }.joinToString("")
+    }
 
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var token = ""
@@ -91,10 +108,14 @@ object LocalServer {
 
     fun start(context: Context): Boolean {
         if (running) return true
-        if (roots.isEmpty()) {
-            statusMessage = "Adicione ao menos um item para compartilhar"
+        if (roots.isEmpty() && !allowUpload) {
+            statusMessage = "Adicione ao menos um item para compartilhar (ou ligue o envio)"
             return false
         }
+        if (allowUpload && uploadPin.isBlank()) uploadPin = randomPin()
+        uploadedBytes.set(0)
+        uploadedFiles.set(0)
+        failures.clear()
         val ip = localIp()
         if (ip == null) {
             statusMessage = "Sem rede local: conecte ao Wi-Fi ou ative o ponto de acesso"
@@ -246,6 +267,131 @@ a{color:#0d63b5;text-decoration:none}
 .bar{margin:0 0 12px;display:flex;gap:14px;flex-wrap:wrap}
 </style></head><body>$body</body></html>""".toByteArray(Charsets.UTF_8)
 
+    private fun safeName(raw: String): String {
+        var n = raw.substringAfterLast('/').substringAfterLast('\\').trim()
+        n = n.map { if (it.code < 32 || it in "\\/:*?\"<>|") '_' else it }.joinToString("")
+        n = n.trimStart('.')
+        if (n.length > 200) {
+            val ext = n.substringAfterLast('.', "")
+            n = n.take(190) + if (ext.isNotEmpty() && ext.length < 10) ".$ext" else ""
+        }
+        return n.ifEmpty { "arquivo" }
+    }
+
+    private fun uploadPage(base: String): ByteArray {
+        val script = """
+var BASE = "$base";
+var pin = document.getElementById('pin');
+var log = document.getElementById('log');
+var drop = document.getElementById('drop');
+var input = document.getElementById('f');
+function line(text) { var d = document.createElement('div'); d.className = 'row'; d.textContent = text; log.appendChild(d); return d; }
+function send(file, next) {
+  var row = line(file.name + ' — 0%');
+  var x = new XMLHttpRequest();
+  x.open('POST', BASE + '_upload?name=' + encodeURIComponent(file.name));
+  x.setRequestHeader('X-Senha', pin.value);
+  x.upload.onprogress = function (e) {
+    if (e.lengthComputable) { row.textContent = file.name + ' — ' + Math.round(e.loaded * 100 / e.total) + '%'; }
+  };
+  x.onload = function () {
+    row.textContent = file.name + (x.status == 200 ? ' — enviado ✓' : ' — falhou: ' + x.responseText);
+    next();
+  };
+  x.onerror = function () { row.textContent = file.name + ' — erro de conexão'; next(); };
+  x.send(file);
+}
+function sendAll(files) {
+  var list = Array.prototype.slice.call(files);
+  (function go() { var f = list.shift(); if (f) { send(f, go); } })();
+}
+input.onchange = function () { sendAll(input.files); input.value = ''; };
+drop.ondragover = function (e) { e.preventDefault(); };
+drop.ondrop = function (e) { e.preventDefault(); sendAll(e.dataTransfer.files); };
+"""
+        val body = "<h1>Enviar para o celular</h1>" +
+            "<p>Digite a senha mostrada no celular e escolha os arquivos.</p>" +
+            "<p><input id=\"pin\" type=\"password\" placeholder=\"Senha\" autocomplete=\"off\"></p>" +
+            "<p><input id=\"f\" type=\"file\" multiple></p>" +
+            "<div id=\"drop\" style=\"border:2px dashed #8886;border-radius:12px;padding:30px;text-align:center\">Ou arraste os arquivos para cá</div>" +
+            "<div id=\"log\" style=\"margin-top:14px\"></div>" +
+            "<p><a href=\"" + base + "\">⬅ Voltar aos arquivos</a></p>" +
+            "<script>" + script + "</script>"
+        return page("Enviar para o celular", body)
+    }
+
+    private fun handleUpload(
+        socket: Socket,
+        input: InputStream,
+        out: OutputStream,
+        headers: Map<String, String>,
+        query: String
+    ) {
+        val dir = uploadDir
+        if (!allowUpload || dir == null) {
+            sendText(out, 403, "Forbidden", "Envio desativado", false)
+            return
+        }
+        val client = socket.inetAddress?.hostAddress ?: "?"
+        val now = System.currentTimeMillis()
+        val window = 5 * 60_000L
+        val previous = failures[client]
+        if (previous != null && now - previous[1] < window && previous[0] >= 5) {
+            sendText(out, 429, "Too Many Requests", "Muitas tentativas com senha errada. Espere alguns minutos.", false)
+            return
+        }
+        val given = (headers["x-senha"] ?: "").toByteArray(Charsets.UTF_8)
+        val expected = uploadPin.toByteArray(Charsets.UTF_8)
+        if (expected.isEmpty() || !MessageDigest.isEqual(given, expected)) {
+            val cur = failures[client]
+            if (cur == null || now - cur[1] >= window) failures[client] = longArrayOf(1L, now) else cur[0] = cur[0] + 1
+            sendText(out, 403, "Forbidden", "Senha incorreta", false)
+            return
+        }
+        failures.remove(client)
+        val len = headers["content-length"]?.toLongOrNull()
+        if (len == null || len < 0) {
+            sendText(out, 411, "Length Required", "Falta o tamanho do arquivo", false)
+            return
+        }
+        val nameParam = query.split('&').firstOrNull { it.startsWith("name=") }?.substring(5) ?: ""
+        val name = safeName(runCatching { URLDecoder.decode(nameParam, "UTF-8") }.getOrDefault(""))
+        if (!dir.isDirectory && !dir.mkdirs()) {
+            sendText(out, 500, "Internal Server Error", "Não foi possível abrir a pasta de destino", false)
+            return
+        }
+        if (dir.usableSpace < len + (16L shl 20)) {
+            sendText(out, 507, "Insufficient Storage", "Sem espaço no celular", false)
+            return
+        }
+        if (headers["expect"]?.contains("100-continue", ignoreCase = true) == true) {
+            out.write("HTTP/1.1 100 Continue\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
+            out.flush()
+        }
+        val dest = FileOps.uniqueTarget(dir, name)
+        val part = File(dir, ".${dest.name}.part")
+        var ok = false
+        try {
+            FileOutputStream(part).use { fos ->
+                val buf = ByteArray(256 * 1024)
+                var remaining = len
+                while (remaining > 0) {
+                    val n = input.read(buf, 0, minOf(buf.size.toLong(), remaining).toInt())
+                    if (n < 0) throw EOFException("Envio interrompido")
+                    fos.write(buf, 0, n)
+                    remaining -= n
+                    uploadedBytes.addAndGet(n.toLong())
+                }
+            }
+            if (!part.renameTo(dest)) error("Não foi possível gravar o arquivo")
+            ok = true
+        } finally {
+            if (!ok) part.delete()
+        }
+        uploadedFiles.incrementAndGet()
+        sendText(out, 200, "OK", "Recebido: ${dest.name}", false)
+    }
+
     private fun handle(socket: Socket) {
         socket.soTimeout = 30_000
         val input = BufferedInputStream(socket.getInputStream())
@@ -263,7 +409,7 @@ a{color:#0d63b5;text-decoration:none}
         }
         requests.incrementAndGet()
         val head = method == "HEAD"
-        if (method != "GET" && !head) {
+        if (method != "GET" && !head && method != "POST") {
             sendText(out, 405, "Method Not Allowed", "Método não permitido", false)
             return
         }
@@ -285,9 +431,30 @@ a{color:#0d63b5;text-decoration:none}
         val base = "/$token/"
         val map = rootMap()
 
+        // Envio pelo navegador (página e recebimento)
+        if (rest.size == 1 && rest[0] == "_enviar" && method == "GET") {
+            if (!allowUpload || uploadDir == null) {
+                sendText(out, 404, "Not Found", "Envio desativado", head)
+            } else {
+                sendBytes(out, 200, "OK", "text/html; charset=utf-8", uploadPage(base), head)
+            }
+            return
+        }
+        if (rest.size == 1 && rest[0] == "_upload" && method == "POST") {
+            handleUpload(socket, input, out, headers, query)
+            return
+        }
+        if (method == "POST") {
+            sendText(out, 405, "Method Not Allowed", "Método não permitido", false)
+            return
+        }
+
         // Página inicial: itens compartilhados
         if (rest.isEmpty()) {
             val rows = StringBuilder()
+            if (allowUpload && uploadDir != null) {
+                rows.append("<div class=\"bar\"><a href=\"").append(base).append("_enviar\">⬆ Enviar arquivos para o celular</a></div>")
+            }
             for ((name, f) in map) {
                 val dir = f.isDirectory
                 rows.append("<div class=\"row\"><a class=\"n\" href=\"").append(base).append(enc(name))

@@ -12,6 +12,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.Charset
+import java.text.Normalizer
 import java.util.zip.Deflater
 import java.util.zip.Inflater
 
@@ -231,15 +232,17 @@ internal object DiscTools {
                 if (magic == "ZISO") error("Este é um ZSO (compressão LZ4), que ainda não é suportado")
                 if (magic != "CISO") error("Não é um arquivo CSO válido")
                 val bb = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
-                val headerSize = bb.getInt(4)
                 val total = bb.getLong(8)
                 val block = bb.getInt(16)
                 val shift = head[21].toInt() and 0xFF
-                if (block <= 0 || block > (1 shl 20) || total < 0 || shift > 20 || headerSize < 24) {
-                    error("Cabeçalho do CSO inválido")
+                // O campo "tamanho do cabeçalho" vem zerado em vários CSOs antigos: o índice
+                // começa sempre logo depois dos 24 bytes do cabeçalho.
+                if (block <= 0 || block > (1 shl 20) || total < 0 || shift > 20) {
+                    error("Cabeçalho do CSO inválido (bloco $block, tamanho $total, alinhamento $shift)")
                 }
                 val blocks = ((total + block - 1) / block).toInt()
-                raf.seek(headerSize.toLong())
+                if (24L + (blocks + 1) * 4L > raf.length()) error("Arquivo CSO incompleto (sem índice)")
+                raf.seek(24L)
                 val idxBytes = ByteArray((blocks + 1) * 4)
                 raf.readFully(idxBytes)
                 val idx = IntArray(blocks + 1)
@@ -308,6 +311,7 @@ internal object DiscTools {
             charset = Charsets.ISO_8859_1
             text = String(bytes, charset)
         }
+        text = text.removePrefix("\uFEFF") // CUEs salvas pelo Bloco de Notas começam com BOM
         val preamble = ArrayList<String>()
         val files = ArrayList<CueFile>()
         var fileName: String? = null
@@ -316,7 +320,7 @@ internal object DiscTools {
         var trackMode = ""
         var body = ArrayList<String>()
         for (raw in text.lines()) {
-            val line = raw.trim()
+            val line = raw.trim { it.isWhitespace() || it == '\uFEFF' || it == '\u00A0' }
             if (line.isEmpty()) continue
             val upper = line.uppercase()
             when {
@@ -353,12 +357,53 @@ internal object DiscTools {
         return CueSheet(cue, charset, preamble, files)
     }
 
+    private fun sameName(a: String, b: String): Boolean =
+        Normalizer.normalize(a, Normalizer.Form.NFC)
+            .equals(Normalizer.normalize(b, Normalizer.Form.NFC), ignoreCase = true)
+
+    /** Acha o BIN citado na CUE: exato, sem diferença de maiúsculas/acentos, ou só pelo nome na pasta da CUE. */
     private fun resolve(dir: File, name: String): File? {
         val clean = name.replace('\\', '/')
         val direct = File(dir, clean)
         if (direct.isFile) return direct
-        val parent = direct.parentFile ?: return null
-        return parent.listFiles()?.firstOrNull { it.isFile && it.name.equals(direct.name, ignoreCase = true) }
+        val parent = direct.parentFile
+        val inParent = parent?.listFiles()?.firstOrNull { it.isFile && sameName(it.name, direct.name) }
+        if (inParent != null) return inParent
+        // caminho absoluto ou de outro computador: tenta só o nome do arquivo ao lado da CUE
+        val justName = clean.substringAfterLast('/')
+        return dir.listFiles()?.firstOrNull { it.isFile && sameName(it.name, justName) }
+    }
+
+    fun missingFiles(sheet: CueSheet): List<String> {
+        val dir = sheet.cue.parentFile ?: return sheet.files.map { it.name }
+        return sheet.files.filter { resolve(dir, it.name) == null }.map { it.name }
+    }
+
+    class CueScan(val total: Int, val single: Int, val merges: List<CueSheet>, val issues: List<String>)
+
+    /** Examina as CUEs: quais dá para mesclar e por que as outras não dá. */
+    fun scanCues(cues: List<File>): CueScan {
+        var single = 0
+        val merges = ArrayList<CueSheet>()
+        val issues = ArrayList<String>()
+        for (c in cues) {
+            try {
+                val sheet = parseCue(c)
+                if (sheet.files.size < 2) {
+                    single++
+                    continue
+                }
+                val missing = missingFiles(sheet)
+                if (missing.isNotEmpty()) {
+                    issues.add("${c.name}: não achei ${missing.first()}" + if (missing.size > 1) " e mais ${missing.size - 1}" else "")
+                } else {
+                    merges.add(sheet)
+                }
+            } catch (e: Exception) {
+                issues.add("${c.name}: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+        return CueScan(cues.size, single, merges, issues)
     }
 
     /** Soma dos tamanhos dos BINs da CUE (0 se algum não existir). */

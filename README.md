@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.17.0)
+# Ark Gerenciador (v0.18.0)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -48,9 +48,11 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 **Link local (servidor HTTP):** menu lateral > Compartilhar por link local, ou selecione itens e use ⋮ > Compartilhar link local. Liga um servidor só de leitura e mostra o endereço (http://IP:porta/código/), QR code, copiar e enviar o link. Outro aparelho na mesma rede abre no navegador, navega pelas pastas, baixa arquivos (com retomada) ou a pasta inteira em ZIP. O código no endereço muda a cada vez que o servidor liga. Fica ativo em segundo plano com notificação e botão Parar.
 
+**Receber arquivos pelo navegador:** na tela do link local, ligue "Permitir envio pelo navegador" (desligado por padrão). O app gera uma senha de 6 dígitos (dá para trocar) e uma pasta de destino (padrão: Download). O outro aparelho abre a página de envio (link na tela, ou o botão "Enviar arquivos para o celular" na página inicial), digita a senha e envia vários arquivos, com porcentagem. Arquivos de mesmo nome não são sobrescritos (ganham "(1)"). Cinco senhas erradas bloqueiam aquele aparelho por alguns minutos. A senha e os arquivos viajam sem criptografia (http).
+
 **Ferramentas de disco:** menu lateral > Ferramentas de disco, ⋮ > Ferramentas de disco (esta pasta), ou selecione itens e use ⋮ > Ferramentas de disco. Funciona em lote numa pasta (com ou sem subpastas) ou nos itens escolhidos:
 - ISO → CSO e CSO → ISO (formato CISO, o do PSP e PS2). Compressão rápida, normal ou máxima. ZSO (LZ4) ainda não.
-- Mesclar BINs: junta os BINs de uma CUE (uma faixa por arquivo) num só e recalcula os INDEX. A CUE e o BIN novos ficam na pasta "Mesclado", com o mesmo nome da CUE original.
+- Mesclar BINs: se não achar nada, o cartão explica o motivo (sem .cue, BIN que falta, etc.). Junta os BINs de uma CUE (uma faixa por arquivo) num só e recalcula os INDEX. A CUE e o BIN novos ficam na pasta "Mesclado", com o mesmo nome da CUE original.
 - Playlists .m3u: acha os jogos de vários discos pelo "(Disc 1)", "(Disc 2)"... e cria a .m3u (de .cue, .chd, .iso, .cso, .pbp ou .gdi). Não sobrescreve as que já existem.
 - "Apagar os originais depois" (desligado por padrão, com confirmação) remove o original só depois que o novo arquivo foi criado com sucesso.
 
@@ -90,9 +92,9 @@ O workflow sempre gera o APK de teste (`app-debug-apk`). Se você cadastrar a ch
 - SMB usa a biblioteca jcifs-ng (SMB2/3); SMB1 não é suportado. Pastas e aplicativos de rede não aparecem em abas.
 
 ## Limites do link local
-- Só leitura: não recebe arquivos do outro aparelho (envio pelo navegador ainda não existe).
+- Com o envio desligado é só leitura. Com ele ligado, a senha e os arquivos não são criptografados (http).
 - Conexão sem criptografia (http); use em redes em que você confia.
 - Em Android 15 o serviço de sincronização pode ser limitado a algumas horas por dia.
 
 ## Próximas fases
-envio pelo navegador no link local (com senha), ícones vetoriais, CHD (precisa de um chdman para Android), paisagem/tablets.
+ícones vetoriais, CHD (precisa de um chdman para Android), paisagem/tablets.

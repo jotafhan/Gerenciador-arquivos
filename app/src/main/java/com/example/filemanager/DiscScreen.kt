@@ -43,6 +43,7 @@ private class DiscScan(
     val iso: List<File>,
     val cso: List<File>,
     val merges: List<DiscTools.CueSheet>,
+    val mergeNotes: List<String>,
     val m3u: List<DiscTools.M3uPlan>
 )
 
@@ -81,12 +82,19 @@ internal fun DiscScreen(storage: File, onClose: () -> Unit) {
         scan = withContext(Dispatchers.IO) {
             val roots = if (selection.isNotEmpty()) selection else listOf(folder)
             val files = DiscTools.walk(roots, recursive)
+            val cues = DiscTools.scanCues(files.filter { it.extension.equals("cue", ignoreCase = true) })
+            val notes = ArrayList<String>()
+            if (cues.total == 0) {
+                notes.add("Nenhuma .cue aqui. Se cada jogo está na sua própria pasta, ligue \"Incluir subpastas\".")
+            } else {
+                if (cues.single > 0) notes.add("${cues.single} .cue já usa(m) um BIN só.")
+                notes.addAll(cues.issues.take(5))
+            }
             DiscScan(
                 iso = files.filter { it.extension.equals("iso", ignoreCase = true) },
                 cso = files.filter { it.extension.equals("cso", ignoreCase = true) },
-                merges = files.filter { it.extension.equals("cue", ignoreCase = true) }
-                    .mapNotNull { runCatching { DiscTools.parseCue(it) }.getOrNull() }
-                    .filter { it.files.size > 1 },
+                merges = cues.merges,
+                mergeNotes = notes,
                 m3u = DiscTools.planM3u(files, selection.isNotEmpty())
                     .filter { !File(it.dir, it.name + ".m3u").exists() }
             )
@@ -280,7 +288,8 @@ internal fun DiscScreen(storage: File, onClose: () -> Unit) {
                     description = "Junta os BINs de uma CUE (uma faixa por arquivo) num BIN só e cria a CUE nova na pasta \"Mesclado\".",
                     names = s.merges.map { "${it.cue.name} (${it.files.size} BINs)" },
                     label = "Mesclar",
-                    enabled = !busy
+                    enabled = !busy,
+                    notes = s.mergeNotes
                 ) { requestRun { mergeAll(s.merges) } }
                 ToolCard(
                     title = "Playlists .m3u",
@@ -336,6 +345,7 @@ private fun ToolCard(
     names: List<String>,
     label: String,
     enabled: Boolean,
+    notes: List<String> = emptyList(),
     onClick: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -352,6 +362,9 @@ private fun ToolCard(
                 names.take(3).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
                 if (names.size > 3) Text("e mais ${names.size - 3}", style = MaterialTheme.typography.bodySmall)
                 Button(enabled = enabled, onClick = onClick) { Text("$label ${names.size}") }
+            }
+            notes.forEach {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
