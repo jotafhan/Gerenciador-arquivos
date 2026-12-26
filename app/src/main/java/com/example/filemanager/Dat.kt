@@ -149,7 +149,7 @@ internal object DatVerifier {
     @Suppress("DEPRECATION")
     private fun sevenZEntries(file: File): List<Entry> =
         SevenZFile(file).use { sz ->
-            sz.entries.filter { !it.isDirectory && it.hasStream }
+            sz.entries.filter { !it.isDirectory && it.hasStream() }
                 .map { Entry("%08x".format(it.crcValue and 0xFFFFFFFFL), it.size) }
         }
 
