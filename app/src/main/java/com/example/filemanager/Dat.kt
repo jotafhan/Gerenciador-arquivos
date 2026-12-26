@@ -3,6 +3,11 @@ package com.example.filemanager
 import android.util.Xml
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
 import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserException
+import java.io.BufferedInputStream
+import java.io.InputStreamReader
+import java.io.Reader
+import java.nio.charset.Charset
 import java.io.File
 import java.io.FileInputStream
 import java.security.MessageDigest
@@ -79,17 +84,101 @@ internal class DatFile(val title: String, val games: List<DatGame>) {
     }
 }
 
+/**
+ * Lê o XML trocando "&" soltos (que não formam uma entidade como &amp; ou &#39;) por "&amp;".
+ * Vários DATs foram editados à mão e têm "Fire & Ice" sem escapar, o que o leitor de XML recusa.
+ */
+private class AmpersandFixReader(private val src: Reader) : Reader() {
+    private val raw = CharArray(1 shl 16)
+    private val entity = Regex("&(?:amp|lt|gt|quot|apos|#\\d{1,7}|#[xX][0-9a-fA-F]{1,6});")
+    private var pending = ""
+    private var pos = 0
+    private var carry = ""
+    private var eof = false
+    private var first = true
+
+    private fun fill(): Boolean {
+        if (eof && carry.isEmpty()) return false
+        val n = if (eof) -1 else src.read(raw)
+        var text: String
+        if (n < 0) {
+            eof = true
+            text = carry
+        } else {
+            text = carry + String(raw, 0, n)
+        }
+        carry = ""
+        if (first && text.isNotEmpty()) {
+            text = text.removePrefix("\uFEFF")
+            first = false
+        }
+        var hold = text.length
+        if (!eof) {
+            // um "&" perto do fim pode ser o começo de uma entidade cortada: espera o próximo pedaço
+            val amp = text.lastIndexOf('&')
+            if (amp >= 0 && text.length - amp < 12 && text.indexOf(';', amp) < 0) hold = amp
+        }
+        carry = text.substring(hold)
+        val sb = StringBuilder(hold + 16)
+        var i = 0
+        while (i < hold) {
+            val c = text[i]
+            if (c == '&') {
+                val m = entity.matchAt(text, i)
+                if (m != null) {
+                    sb.append(m.value)
+                    i += m.value.length
+                } else {
+                    sb.append("&amp;")
+                    i++
+                }
+            } else {
+                sb.append(c)
+                i++
+            }
+        }
+        pending = sb.toString()
+        pos = 0
+        return true
+    }
+
+    override fun read(cbuf: CharArray, off: Int, len: Int): Int {
+        if (len == 0) return 0
+        while (pos >= pending.length) {
+            if (!fill()) return -1
+        }
+        val count = minOf(len, pending.length - pos)
+        pending.toCharArray(cbuf, off, pos, pos + count)
+        pos += count
+        return count
+    }
+
+    override fun close() = src.close()
+}
+
+private fun detectCharset(input: BufferedInputStream): Charset {
+    input.mark(512)
+    val head = ByteArray(256)
+    val n = input.read(head).coerceAtLeast(0)
+    input.reset()
+    val text = String(head, 0, n, Charsets.ISO_8859_1)
+    val name = Regex("""encoding\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        .find(text)?.groupValues?.get(1)
+    return runCatching { if (name != null) Charset.forName(name) else Charsets.UTF_8 }.getOrDefault(Charsets.UTF_8)
+}
+
 internal object DatParser {
     fun parse(file: File): DatFile {
         val parser = Xml.newPullParser()
         var title = file.nameWithoutExtension
         val games = ArrayList<DatGame>()
         FileInputStream(file).buffered(1 shl 16).use { input ->
-            parser.setInput(input, null)
+            parser.setInput(AmpersandFixReader(InputStreamReader(input, detectCharset(input))))
             var current: DatGame? = null
             var inHeader = false
-            var event = parser.eventType
-            while (event != XmlPullParser.END_DOCUMENT) {
+            try {
+              var event = parser.eventType
+              while (event != XmlPullParser.END_DOCUMENT) {
                 if (event == XmlPullParser.START_TAG) {
                     when (parser.name) {
                         "header" -> inHeader = true
@@ -115,6 +204,9 @@ internal object DatParser {
                     }
                 }
                 event = parser.next()
+              }
+            } catch (e: XmlPullParserException) {
+                error("XML do DAT inválido perto da linha ${e.lineNumber}: ${e.message ?: ""}")
             }
         }
         if (games.isEmpty()) error("Este arquivo não parece um DAT (nenhum jogo encontrado)")
