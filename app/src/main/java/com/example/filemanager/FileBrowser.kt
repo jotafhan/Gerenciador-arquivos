@@ -101,6 +101,9 @@ private sealed interface DialogState {
     data class Encrypt(val files: List<File>, val decrypt: Boolean) : DialogState
     data class ConvertImages(val files: List<File>) : DialogState
     data class SendTo(val files: List<File>) : DialogState
+    data class SignApk(val files: List<File>) : DialogState
+    data class RenameMany(val files: List<File>) : DialogState
+    data class Checksums(val files: List<File>) : DialogState
 }
 
 /** Tela principal: o início (home) e o navegador de arquivos, com as ferramentas por cima. */
@@ -712,12 +715,10 @@ private fun BrowserContent(
                             },
                             modifier = Modifier.size(40.dp)
                         ) { AppIcon("✂️") }
-                        if (one != null) {
-                            IconButton(
-                                onClick = { dialog = DialogState.Rename(one) },
-                                modifier = Modifier.size(40.dp)
-                            ) { AppIcon("✏️") }
-                        }
+                        IconButton(
+                            onClick = { dialog = DialogState.RenameMany(files) },
+                            modifier = Modifier.size(40.dp)
+                        ) { AppIcon("✏️") }
                         IconButton(
                             onClick = { dialog = DialogState.Details(files) },
                             modifier = Modifier.size(40.dp)
@@ -792,6 +793,36 @@ private fun BrowserContent(
                                         onClick = {
                                             moreOpen = false
                                             dialog = DialogState.SendTo(files)
+                                        }
+                                    )
+                                }
+                                if (files.all { it.isFile && it.extension.equals("apk", ignoreCase = true) }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Assinar APK...") },
+                                        onClick = {
+                                            moreOpen = false
+                                            dialog = DialogState.SignApk(files)
+                                        }
+                                    )
+                                }
+                                if (files.all { it.isFile } && files.size <= 50) {
+                                    DropdownMenuItem(
+                                        text = { Text("Checksums (CRC32, MD5, SHA)...") },
+                                        onClick = {
+                                            moreOpen = false
+                                            dialog = DialogState.Checksums(files)
+                                        }
+                                    )
+                                }
+                                if (files.size == 1 && files[0].extension.lowercase() in setOf("dat", "xml")) {
+                                    DropdownMenuItem(
+                                        text = { Text("Verificar ROMs com este DAT...") },
+                                        onClick = {
+                                            moreOpen = false
+                                            DatHub.dat = files[0]
+                                            DatHub.folder = current
+                                            selected = emptySet()
+                                            onOpenTool(TOOL_DAT)
                                         }
                                     )
                                 }
@@ -1542,6 +1573,43 @@ private fun BrowserContent(
                             errors.add("${f.name}: ${e.message ?: e.javaClass.simpleName}")
                         }
                         progress.done += 1
+                    }
+                    errors
+                }
+            }
+        )
+        is DialogState.RenameMany -> RenameDialog(
+            files = d.files,
+            onDismiss = { dialog = null },
+            onConfirm = { options ->
+                dialog = null
+                val list = d.files
+                runOp("Renomeado") { RenameTools.apply(list, options) }
+            }
+        )
+        is DialogState.Checksums -> ChecksumDialog(files = d.files, onDismiss = { dialog = null })
+        is DialogState.SignApk -> SignApkDialog(
+            count = d.files.size,
+            fingerprint = remember { ApkSign.fingerprint() },
+            onDismiss = { dialog = null },
+            onConfirm = { replaceOriginal ->
+                dialog = null
+                val list = d.files
+                runArchiveOp("Assinando APK...", "APK assinado") { progress ->
+                    progress.total = list.sumOf { it.length() }
+                    val errors = ArrayList<String>()
+                    for (f in list) {
+                        progress.check()
+                        progress.label = f.name
+                        val parent = f.parentFile ?: continue
+                        val dest = FileOps.uniqueTarget(parent, f.nameWithoutExtension + "-assinado.apk")
+                        try {
+                            ApkSign.sign(f, dest)
+                            if (replaceOriginal && f.delete()) dest.renameTo(File(parent, f.name))
+                        } catch (e: Exception) {
+                            errors.add("${f.name}: ${e.message ?: e.javaClass.simpleName}")
+                        }
+                        progress.done += f.length()
                     }
                     errors
                 }

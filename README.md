@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.19.0)
+# Ark Gerenciador (v0.21.0)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -60,6 +60,20 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 **Telas largas (tablets, 900 dp ou mais):** o Início fica fixo à esquerda e o navegador ocupa o resto; as ferramentas abrem centralizadas, com largura máxima. Em celular na vertical nada muda.
 
+**Renomear (um ou vários itens):** o ✏️ agora vale para qualquer quantidade de itens selecionados. Escolha a parte a trocar (Nome, Nome completo, Extensão ou Regex), digite o novo valor (a seta do campo mostra os últimos usados) e, se quiser, use as configurações avançadas: MAIÚSCULAS, minúsculas, Capitalizar, remover caracteres e número incremental (formato como `(%01d)`, número inicial, e "Prefixo" para o número vir antes do nome). O número só entra em Nome e Nome completo, quando há mais de um item. Em Regex escreva `padrão/substituição` (ex.: `(\d+)/Foto_$1`). A janela mostra uma prévia dos primeiros nomes. Nome já usado ganha "(1)".
+
+**Checksums:** selecione arquivos e use ⋮ > Checksums. Mostra CRC32, MD5, SHA-1 e SHA-256 (uma leitura só); toque num valor para copiar, ou cole um valor para comparar.
+
+**Verificar ROMs (DAT):** menu lateral > Verificar ROMs (DAT), ou selecione um `.dat`/`.xml` e use ⋮ > Verificar ROMs com este DAT. Confere pelo conteúdo (CRC32 e tamanho), não pelo nome, num DAT do No-Intro, Redump ou MAME. ZIP e 7z são lidos pelo índice, sem descompactar. Mostra corretos, com nome diferente (dá para renomear conforme o DAT), desconhecidos e jogos faltando, e salva um relatório `.txt`.
+
+**Assinar APK:** selecione um ou mais `.apk` e use ⋮ > Assinar APK. Assina (v1, v2 e v3) com uma chave RSA criada no próprio aparelho (Android Keystore) e grava `nome-assinado.apk` ao lado do original; "Substituir o original" troca o arquivo. A impressão digital da chave aparece na janela. A chave some se o app for desinstalado.
+
+**CHD (precisa do chdman):** nas Ferramentas de disco há CUE, GDI ou ISO → CHD (ISO com mais de 750 MB vira CHD de DVD), CHD → CUE/BIN ou ISO, verificar e informações do CHD, em lote, com a porcentagem do próprio chdman. O app não traz o chdman. Para ativar:
+1. Consiga um `chdman` ARM64 **estático** (sem depender de glibc nem de outras bibliotecas). O do ArkOS costuma ser dinâmico e não roda no Android.
+2. Teste no celular pelo adb: `adb push chdman /data/local/tmp/chdman`, `adb shell chmod +x /data/local/tmp/chdman`, `adb shell /data/local/tmp/chdman`. Se mostrar a lista de comandos, serve.
+3. Renomeie para `libchdman.so` e envie para `app/src/main/jniLibs/arm64-v8a/` no GitHub. Compile de novo.
+Sem o arquivo o app funciona normalmente e os botões de CHD ficam desativados, com um aviso.
+
 **Ferramentas de disco:** menu lateral > Ferramentas de disco, ⋮ > Ferramentas de disco (esta pasta), ou selecione itens e use ⋮ > Ferramentas de disco. Funciona em lote numa pasta (com ou sem subpastas) ou nos itens escolhidos:
 - ISO → CSO e CSO → ISO (formato CISO, o do PSP e PS2). Compressão rápida, normal ou máxima. ZSO (LZ4) ainda não.
 - Mesclar BINs: se não achar nada, o cartão explica o motivo (sem .cue, BIN que falta, etc.). Junta os BINs de uma CUE (uma faixa por arquivo) num só e recalcula os INDEX. A CUE e o BIN novos ficam na pasta "Mesclado", com o mesmo nome da CUE original.
@@ -107,4 +121,4 @@ O workflow sempre gera o APK de teste (`app-debug-apk`). Se você cadastrar a ch
 - Em Android 15 o serviço de sincronização pode ser limitado a algumas horas por dia.
 
 ## Próximas fases
-CHD (precisa de um chdman para Android), assinar APK, painéis duplos de verdade (dois navegadores lado a lado) em tablets.
+sincronizar pasta com a rede, mostrar cartão SD e pendrive, visualizador de imagens e editor de texto, painéis duplos de verdade (dois navegadores lado a lado) em tablets.

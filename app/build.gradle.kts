@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.filemanager"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.19.0"
+        versionCode = 26
+        versionName = "0.21.0"
     }
 
     // Assinatura do APK de release: só existe quando o workflow fornece a chave (veja o README)
@@ -55,6 +55,12 @@ android {
         compose = true
     }
     packaging {
+        jniLibs {
+            // O chdman (libchdman.so) é um programa, não uma biblioteca: precisa ser extraído e não
+            // pode ser "limpo" para rodar no aparelho
+            useLegacyPackaging = true
+            keepDebugSymbols += "**/libchdman.so"
+        }
         resources {
             // Arquivos de licença repetidos entre as bibliotecas
             excludes += listOf(
@@ -90,6 +96,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // QR code do link local
     implementation("com.google.zxing:core:3.5.3")
+    // Assinatura de APK
+    implementation("com.android.tools.build:apksig:8.7.3")
 
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)

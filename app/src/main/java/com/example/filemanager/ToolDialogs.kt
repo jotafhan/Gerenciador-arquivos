@@ -157,3 +157,40 @@ internal fun SendToDialog(onDismiss: () -> Unit, onPick: (Connection) -> Unit) {
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
     )
 }
+
+/** Confirma a assinatura de APKs com a chave do app. */
+@Composable
+internal fun SignApkDialog(
+    count: Int,
+    fingerprint: String?,
+    onDismiss: () -> Unit,
+    onConfirm: (replaceOriginal: Boolean) -> Unit
+) {
+    var replace by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Assinar $count APK(s)") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Assina com uma chave criada neste aparelho (v1, v2 e v3). O APK novo fica ao lado do original, com \"-assinado\" no nome.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    if (fingerprint != null) "Chave do app (SHA-256):\n$fingerprint" else "A chave será criada agora, na primeira assinatura.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = replace, onCheckedChange = { replace = it })
+                    Text("Substituir o original")
+                }
+                Text(
+                    "A chave some se você desinstalar o app. APKs assinados depois disso não atualizam os anteriores.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(replace) }) { Text("Assinar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
+}

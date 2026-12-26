@@ -226,3 +226,48 @@ object MetadataReader {
         return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
     }
 }
+
+/** Escolher um arquivo (por extensão) navegando pelas pastas. */
+@Composable
+internal fun FilePickerDialog(
+    title: String,
+    root: File,
+    start: File,
+    extensions: Set<String>,
+    onDismiss: () -> Unit,
+    onPick: (File) -> Unit
+) {
+    var dir by remember { mutableStateOf(start) }
+    val entries = remember(dir) {
+        (dir.listFiles()?.filter {
+            !it.name.startsWith(".") && (it.isDirectory || it.extension.lowercase() in extensions)
+        } ?: emptyList()).sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase() })
+    }
+    val canGoUp = dir.absolutePath != root.absolutePath && dir.parentFile != null
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                Text(
+                    dir.absolutePath,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    if (canGoUp) FolderRow("⬆️", "Pasta acima") { dir = dir.parentFile ?: dir }
+                    entries.forEach { f ->
+                        FolderRow(if (f.isDirectory) "📁" else "📄", f.name) {
+                            if (f.isDirectory) dir = f else onPick(f)
+                        }
+                    }
+                    if (entries.isEmpty()) Text("Nada aqui", modifier = Modifier.padding(vertical = 12.dp))
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
+}

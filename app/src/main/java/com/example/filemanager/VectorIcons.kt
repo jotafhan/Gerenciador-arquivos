@@ -48,6 +48,8 @@ private val ICON_PATHS: Map<String, String> = mapOf(
     "wifi" to "M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z",
     "lock" to "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
     "computer" to "M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z",
+    "down" to "M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z",
+    "up" to "M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z",
     "cloud" to "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"
 )
 
@@ -59,7 +61,7 @@ private val GLYPH_TO_ICON: Map<String, String> = mapOf(
     "🎬" to "movie", "🎵" to "music", "📦" to "archive", "🗜" to "archive", "🤖" to "android",
     "📲" to "apps", "📱" to "phone", "💿" to "disc", "📊" to "chart", "⬇" to "download",
     "📑" to "copy", "👯" to "copy", "⚙" to "settings", "🌐" to "globe", "📡" to "wifi",
-    "🔐" to "lock", "🖥" to "computer", "☁" to "cloud"
+    "🔐" to "lock", "🖥" to "computer", "☁" to "cloud", "▾" to "down", "▴" to "up"
 )
 
 private val iconCache = HashMap<String, ImageVector>()

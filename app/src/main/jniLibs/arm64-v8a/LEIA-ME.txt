@@ -1,0 +1,10 @@
+Coloque aqui o chdman para o CHD funcionar no app, com o nome exato: libchdman.so
+
+- Precisa ser um binário ARM64 ESTÁTICO (sem depender de glibc, libc++ ou outras bibliotecas).
+- Antes de compilar, teste no celular com o adb:
+    adb push chdman /data/local/tmp/chdman
+    adb shell chmod +x /data/local/tmp/chdman
+    adb shell /data/local/tmp/chdman
+  Se aparecer a lista de comandos do chdman, serve. Se der "not found" ou erro de biblioteca, não serve.
+- Depois renomeie para libchdman.so e envie para esta pasta no GitHub.
+Sem esse arquivo o app compila e funciona normalmente; só os botões de CHD ficam desativados.

@@ -44,7 +44,9 @@ private class DiscScan(
     val cso: List<File>,
     val merges: List<DiscTools.CueSheet>,
     val mergeNotes: List<String>,
-    val m3u: List<DiscTools.M3uPlan>
+    val m3u: List<DiscTools.M3uPlan>,
+    val toChd: List<File>,
+    val chd: List<File>
 )
 
 /** Ferramentas de disco: ISO↔CSO, mesclar BINs de uma CUE e playlists .m3u, em lote. */
@@ -74,6 +76,8 @@ internal fun DiscScreen(storage: File, onClose: () -> Unit) {
     var scanning by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var chdInfo by remember { mutableStateOf<String?>(null) }
+    val chdBinary = remember { ChdTools.binary(context) }
 
     BackHandler { onClose() }
 
@@ -96,7 +100,12 @@ internal fun DiscScreen(storage: File, onClose: () -> Unit) {
                 merges = cues.merges,
                 mergeNotes = notes,
                 m3u = DiscTools.planM3u(files, selection.isNotEmpty())
-                    .filter { !File(it.dir, it.name + ".m3u").exists() }
+                    .filter { !File(it.dir, it.name + ".m3u").exists() },
+                toChd = files.filter {
+                    it.extension.lowercase() in setOf("cue", "gdi", "iso") &&
+                        !File(it.parentFile, it.nameWithoutExtension + ".chd").exists()
+                },
+                chd = files.filter { it.extension.equals("chd", ignoreCase = true) }
             )
         }
         scanning = false
@@ -225,6 +234,81 @@ internal fun DiscScreen(storage: File, onClose: () -> Unit) {
         }
     }
 
+    /** Roda uma operação do chdman em cada item, com a porcentagem do próprio chdman na barra. */
+    fun runChd(
+        title: String,
+        successMessage: String,
+        items: List<File>,
+        step: (bin: File, item: File, p: OpProgress, percent: (Double) -> Unit) -> Unit
+    ) {
+        val bin = chdBinary
+        if (bin == null) {
+            say("O chdman não está neste APK (veja o README)")
+            return
+        }
+        runTask(title, successMessage) { p ->
+            p.total = items.sumOf { it.length().coerceAtLeast(1L) }
+            var before = 0L
+            val failures = ArrayList<String>()
+            for (item in items) {
+                p.check()
+                p.label = item.name
+                val size = item.length().coerceAtLeast(1L)
+                try {
+                    step(bin, item, p) { pct -> p.done = before + (size * pct / 100.0).toLong() }
+                } catch (e: OperationCancelledException) {
+                    throw e
+                } catch (e: Exception) {
+                    failures.add("${item.name}: ${e.message ?: e.javaClass.simpleName}")
+                }
+                before += size
+                p.done = before
+            }
+            failIfAny(failures)
+        }
+    }
+
+    fun compressChd(list: List<File>) {
+        val del = deleteOriginals
+        runChd("Criando CHD...", "CHD criados", list) { bin, item, p, percent ->
+            val parent = item.parentFile ?: error("Pasta não encontrada")
+            val sheet = if (del && item.extension.equals("cue", ignoreCase = true)) DiscTools.parseCue(item) else null
+            val dest = FileOps.uniqueTarget(parent, item.nameWithoutExtension + ".chd")
+            ChdTools.compress(bin, item, dest, p, percent)
+            if (del) {
+                if (sheet != null) DiscTools.deleteOriginals(sheet) else item.delete()
+            }
+        }
+    }
+
+    fun extractChd(list: List<File>) {
+        val del = deleteOriginals
+        runChd("Extraindo CHD...", "CHD extraídos", list) { bin, item, p, percent ->
+            ChdTools.extract(bin, item, item.parentFile ?: error("Pasta não encontrada"), p, percent)
+            if (del) item.delete()
+        }
+    }
+
+    fun verifyChd(list: List<File>) {
+        runChd("Verificando CHD...", "CHD verificados, sem erros", list) { bin, item, p, percent ->
+            ChdTools.verify(bin, item, p, percent)
+        }
+    }
+
+    fun showChdInfo(file: File) {
+        val bin = chdBinary
+        if (bin == null) {
+            say("O chdman não está neste APK (veja o README)")
+            return
+        }
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching { ChdTools.info(bin, file) }.getOrElse { "Falhou: ${it.message}" }
+            }
+            chdInfo = file.name + "\n\n" + text
+        }
+    }
+
     val levels = listOf("Rápido (nível 1)" to 1, "Normal (nível 6)" to 6, "Máximo (nível 9)" to 9)
     val s = scan
 
@@ -298,10 +382,46 @@ internal fun DiscScreen(storage: File, onClose: () -> Unit) {
                     label = "Criar",
                     enabled = !busy
                 ) { makePlaylists(s.m3u) }
+
+                Text("CHD", style = MaterialTheme.typography.titleMedium)
+                if (chdBinary == null) {
+                    Text(
+                        "O chdman não está neste APK. Para usar o CHD, coloque um chdman estático para ARM64 em " +
+                            "app/src/main/jniLibs/arm64-v8a/libchdman.so no repositório e compile de novo (veja o README).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                ToolCard(
+                    title = "CUE, GDI ou ISO → CHD",
+                    description = "Cria o CHD (CD, ou DVD para ISO grande) ao lado do original.",
+                    names = s.toChd.map { it.name },
+                    label = "Criar CHD de",
+                    enabled = !busy && chdBinary != null
+                ) { requestRun { compressChd(s.toChd) } }
+                ToolCard(
+                    title = "CHD → CUE/BIN ou ISO",
+                    description = "Extrai o CHD de volta: CUE e BIN para CD, ISO para DVD.",
+                    names = s.chd.map { it.name },
+                    label = "Extrair",
+                    enabled = !busy && chdBinary != null
+                ) { requestRun { extractChd(s.chd) } }
+                ToolCard(
+                    title = "Verificar CHD",
+                    description = "Confere a integridade (SHA-1) dos CHD.",
+                    names = s.chd.map { it.name },
+                    label = "Verificar",
+                    enabled = !busy && chdBinary != null
+                ) { verifyChd(s.chd) }
+                if (s.chd.isNotEmpty()) {
+                    OutlinedButton(enabled = chdBinary != null, onClick = { showChdInfo(s.chd.first()) }) {
+                        Text("Informações de ${s.chd.first().name}")
+                    }
+                }
             }
             Text(
                 "Tudo roda no próprio aparelho e aparece na janela de progresso, com Ocultar e Cancelar. " +
-                    "CHD ainda não é suportado.",
+                    "O CHD usa o programa chdman (veja o aviso acima).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -320,6 +440,18 @@ internal fun DiscScreen(storage: File, onClose: () -> Unit) {
                 prefs.edit().putString("disc_folder", it.absolutePath).apply()
                 pickFolder = false
             }
+        )
+    }
+    chdInfo?.let { text ->
+        AlertDialog(
+            onDismissRequest = { chdInfo = null },
+            title = { Text("Informações do CHD") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(text, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = { chdInfo = null }) { Text("Fechar") } }
         )
     }
     confirm?.let { action ->
