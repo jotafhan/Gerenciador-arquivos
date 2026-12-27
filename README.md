@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.21.0)
+# Ark Gerenciador (v0.21.2)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -64,7 +64,7 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 
 **Checksums:** selecione arquivos e use ⋮ > Checksums. Mostra CRC32, MD5, SHA-1 e SHA-256 (uma leitura só); toque num valor para copiar, ou cole um valor para comparar.
 
-**Verificar ROMs (DAT):** menu lateral > Verificar ROMs (DAT), ou selecione um `.dat`/`.xml` e use ⋮ > Verificar ROMs com este DAT. Confere pelo conteúdo (CRC32 e tamanho), não pelo nome, num DAT do No-Intro, Redump ou MAME. ZIP e 7z são lidos pelo índice, sem descompactar. Mostra corretos, com nome diferente (dá para renomear conforme o DAT), desconhecidos e jogos faltando, e salva um relatório `.txt`.
+**Verificar ROMs (DAT):** menu lateral > Verificar ROMs (DAT), ou selecione um `.dat`/`.xml` e use ⋮ > Verificar ROMs com este DAT. Confere pelo conteúdo (CRC32 e tamanho), não pelo nome. Lê DAT em XML (No-Intro, Redump, MAME) e no formato de texto do clrmamepro (como os do libretro-dats). ZIP e 7z são lidos pelo índice, sem descompactar. Mostra corretos, com nome diferente (dá para renomear conforme o DAT), desconhecidos e jogos faltando, e salva um relatório `.txt`.
 
 **Assinar APK:** selecione um ou mais `.apk` e use ⋮ > Assinar APK. Assina (v1, v2 e v3) com uma chave RSA criada no próprio aparelho (Android Keystore) e grava `nome-assinado.apk` ao lado do original; "Substituir o original" troca o arquivo. A impressão digital da chave aparece na janela. A chave some se o app for desinstalado.
 

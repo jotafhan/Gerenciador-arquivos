@@ -69,7 +69,7 @@ internal object Hashing {
 
 // ------------------------------------------------------------------ DAT (Logiqx: No-Intro, Redump, MAME)
 
-internal class DatGame(val name: String) {
+internal class DatGame(var name: String) {
     val roms = ArrayList<DatRom>()
 }
 
@@ -168,7 +168,97 @@ private fun detectCharset(input: BufferedInputStream): Charset {
 }
 
 internal object DatParser {
-    fun parse(file: File): DatFile {
+    private val BOM_OR_SPACE = setOf(0x20, 0x09, 0x0D, 0x0A, 0xEF, 0xBB, 0xBF, 0xFE, 0xFF)
+    private val BLOCK_START = Regex("""^(clrmamepro|header|game|machine|resource|set|emulator)\s*\($""", RegexOption.IGNORE_CASE)
+    private val NAME_TOKEN = Regex("""\bname\s+(?:"([^"]*)"|(\S+))""")
+    private val CRC_TOKEN = Regex("""\bcrc\s+([0-9A-Fa-f]{1,8})\b""")
+    private val SIZE_TOKEN = Regex("""\bsize\s+(\d+)""")
+    private val NAME_LINE = Regex("""^name\s+(?:"(.*)"|(\S.*))$""")
+
+    /** Lê DATs em XML (No-Intro, Redump, MAME) e no formato de texto do clrmamepro (libretro-dats). */
+    fun parse(file: File): DatFile = if (looksLikeXml(file)) parseXml(file) else parseText(file)
+
+    private fun looksLikeXml(file: File): Boolean {
+        val head = ByteArray(1024)
+        val n = FileInputStream(file).use { it.read(head) }.coerceAtLeast(0)
+        val first = (0 until n).map { head[it].toInt() and 0xFF }.firstOrNull { it !in BOM_OR_SPACE }
+        return first == '<'.code
+    }
+
+    /** Formato clrmamepro: blocos "game ( ... )" com linhas "rom ( name "x" size 1 crc ABCD )". */
+    private fun parseText(file: File): DatFile {
+        var title = file.nameWithoutExtension
+        val games = ArrayList<DatGame>()
+        var current: DatGame? = null
+        var inHeader = false
+        var collecting: StringBuilder? = null
+        var collectingRom = false
+
+        fun addRom(body: String) {
+            val g = current ?: return
+            val nameMatch = NAME_TOKEN.find(body) ?: return
+            val name = nameMatch.groupValues[1].ifEmpty { nameMatch.groupValues[2] }
+            val rest = body.substring(nameMatch.range.last + 1)
+            val crc = CRC_TOKEN.find(rest)?.groupValues?.get(1)?.lowercase() ?: return
+            val size = SIZE_TOKEN.find(rest)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+            g.roms.add(DatRom(g, name, size, crc.padStart(8, '0')))
+        }
+
+        FileInputStream(file).bufferedReader(Charsets.UTF_8).useLines { lines ->
+            for (raw in lines) {
+                val line = raw.trim().trimStart('\uFEFF')
+                if (line.isEmpty()) continue
+                val buf = collecting
+                if (buf != null) {
+                    if (line == ")") {
+                        if (collectingRom) addRom(buf.toString())
+                        collecting = null
+                    } else {
+                        buf.append(' ').append(line)
+                    }
+                    continue
+                }
+                val block = BLOCK_START.matchEntire(line)
+                when {
+                    block != null -> {
+                        val kind = block.groupValues[1].lowercase()
+                        if (kind == "clrmamepro" || kind == "header") {
+                            inHeader = true
+                        } else if (kind != "emulator") {
+                            val g = DatGame("?")
+                            games.add(g)
+                            current = g
+                            inHeader = false
+                        }
+                    }
+                    line == ")" -> {
+                        inHeader = false
+                        current = null
+                    }
+                    line.startsWith("rom (") || line.startsWith("disk (") -> {
+                        val isRom = line.startsWith("rom")
+                        if (line.endsWith(")")) {
+                            if (isRom) addRom(line)
+                        } else {
+                            collecting = StringBuilder(line)
+                            collectingRom = isRom
+                        }
+                    }
+                    line.startsWith("name ") -> {
+                        val m = NAME_LINE.matchEntire(line)
+                        val value = m?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }
+                        if (value != null) {
+                            if (inHeader) title = value else current?.name = value
+                        }
+                    }
+                }
+            }
+        }
+        if (games.isEmpty()) error("Este arquivo não parece um DAT (nenhum jogo encontrado)")
+        return DatFile(title, games)
+    }
+
+    private fun parseXml(file: File): DatFile {
         val parser = Xml.newPullParser()
         var title = file.nameWithoutExtension
         val games = ArrayList<DatGame>()
