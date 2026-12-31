@@ -1,5 +1,7 @@
 package com.example.filemanager
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -73,6 +75,7 @@ internal fun DatScreen(storage: File, onClose: () -> Unit) {
     var report by remember { mutableStateOf<DatReport?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var confirmRename by remember { mutableStateOf(false) }
+    var savedReport by remember { mutableStateOf<File?>(null) }
 
     BackHandler { onClose() }
 
@@ -139,10 +142,10 @@ internal fun DatScreen(storage: File, onClose: () -> Unit) {
                         appendLine("== Faltando (${r.missingGames.size}) ==")
                         r.missingGames.forEach { appendLine(it) }
                     })
-                    file.name
+                    file
                 }
             }
-            out.onSuccess { say("Relatório salvo: $it") }.onFailure { say("Não consegui salvar: ${it.message}") }
+            out.onSuccess { savedReport = it }.onFailure { say("Não consegui salvar: ${it.message}") }
         }
     }
 
@@ -225,6 +228,31 @@ internal fun DatScreen(storage: File, onClose: () -> Unit) {
                 report = null
                 prefs.edit().putString("dat_folder", it.absolutePath).apply()
                 pickFolder = false
+            }
+        )
+    }
+    savedReport?.let { f ->
+        AlertDialog(
+            onDismissRequest = { savedReport = null },
+            title = { Text("Relatório salvo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Pasta:\n${f.parentFile?.absolutePath}")
+                    Text("Arquivo:\n${f.name}")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { FileOpener.open(context, f); savedReport = null }) { Text("Abrir") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("caminho", f.absolutePath))
+                        say("Caminho copiado")
+                    }) { Text("Copiar caminho") }
+                    TextButton(onClick = { savedReport = null }) { Text("Fechar") }
+                }
             }
         )
     }

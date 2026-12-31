@@ -51,7 +51,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -314,6 +317,7 @@ private fun ConnectionDialog(initial: Connection?, onDismiss: () -> Unit, onSave
 
 private sealed interface RemoteDialog {
     data object NewFolder : RemoteDialog
+    data object Sync : RemoteDialog
     data class Rename(val entry: RemoteEntry) : RemoteDialog
     data class Delete(val entries: List<RemoteEntry>) : RemoteDialog
     data class DownloadTo(val entries: List<RemoteEntry>) : RemoteDialog
@@ -411,6 +415,23 @@ private fun RemoteBrowser(conn: Connection, storage: File, onBack: () -> Unit) {
         }
     }
 
+    var syncPlan by remember { mutableStateOf<SyncPlan?>(null) }
+    var planningJob by remember { mutableStateOf<Job?>(null) }
+
+    fun startPlan(o: SyncOptions) {
+        val root = shownPath
+        planningJob = scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    RemoteClients.open(conn).use { c -> SyncTools.plan(c, o, root) { ensureActive() } }
+                }
+            }
+            planningJob = null
+            result.onSuccess { syncPlan = it }
+                .onFailure { if (it !is CancellationException) say("Falhou: ${it.message ?: it.javaClass.simpleName}") }
+        }
+    }
+
     fun openRemote(e: RemoteEntry) {
         val dir = File(context.cacheDir, "remote_preview/${conn.id}")
         dir.mkdirs()
@@ -472,6 +493,10 @@ private fun RemoteBrowser(conn: Connection, storage: File, onBack: () -> Unit) {
                                 DropdownMenuItem(
                                     text = { Text("Nova pasta") },
                                     onClick = { menuOpen = false; dialog = RemoteDialog.NewFolder }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Sincronizar pasta...") },
+                                    onClick = { menuOpen = false; dialog = RemoteDialog.Sync }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Selecionar tudo") },
@@ -573,8 +598,38 @@ private fun RemoteBrowser(conn: Connection, storage: File, onBack: () -> Unit) {
         }
     }
 
+    if (planningJob != null) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Analisando...") },
+            text = { Text("Comparando as pastas. Pastas grandes no servidor podem demorar.") },
+            confirmButton = { TextButton(onClick = { planningJob?.cancel(); planningJob = null }) { Text("Cancelar") } }
+        )
+    }
+    syncPlan?.let { plan ->
+        SyncReviewDialog(
+            plan = plan,
+            onDismiss = { syncPlan = null },
+            onRun = {
+                syncPlan = null
+                runTransfer("Sincronizando...", "Sincronização concluída") { p ->
+                    RemoteClients.open(conn).use { c -> SyncTools.execute(c, plan, storage, p) }
+                }
+            }
+        )
+    }
+
     when (val d = dialog) {
         null -> {}
+        RemoteDialog.Sync -> SyncOptionsDialog(
+            remotePath = shownPath,
+            storage = storage,
+            onDismiss = { dialog = null },
+            onAnalyze = { options ->
+                dialog = null
+                startPlan(options)
+            }
+        )
         RemoteDialog.NewFolder -> TextInputDialog(
             title = "Nova pasta", label = "Nome", initial = "", confirmLabel = "Criar",
             onDismiss = { dialog = null },

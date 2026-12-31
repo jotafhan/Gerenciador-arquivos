@@ -1,4 +1,4 @@
-# Ark Gerenciador (v0.21.2)
+# Ark Gerenciador (v0.22.0)
 
 Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compose + Material 3).
 
@@ -59,6 +59,10 @@ Esqueleto de um gerenciador de arquivos Android moderno (Kotlin + Jetpack Compos
 **Enviar para a rede:** selecione itens e use ⋮ > Enviar para a rede. Escolha a conexão: a tela de Rede abre nela com o botão "Enviar para cá", e você navega até a pasta de destino.
 
 **Telas largas (tablets, 900 dp ou mais):** o Início fica fixo à esquerda e o navegador ocupa o resto; as ferramentas abrem centralizadas, com largura máxima. Em celular na vertical nada muda.
+
+**Sincronizar pasta com a rede:** dentro de uma conexão (Rede), no ⋮ > Sincronizar pasta. Escolha a pasta do celular, a direção (enviar celular → servidor, ou baixar servidor → celular), se inclui subpastas, se "espelha" (apaga no destino o que não existe na origem) e se considera a data. O app compara as duas pastas e mostra um resumo (copiar, já iguais, apagar) **antes de fazer qualquer coisa**; só depois do botão Sincronizar ele copia, com a janela de progresso. Por padrão copia o que falta ou tem tamanho diferente. No servidor não há lixeira; no celular o que for apagado vai para a lixeira do app. Itens que começam com ponto são ignorados.
+
+**Relatório do DAT:** ao salvar, o app mostra a pasta e o nome do arquivo, com os botões Abrir e Copiar caminho.
 
 **Renomear (um ou vários itens):** o ✏️ agora vale para qualquer quantidade de itens selecionados. Escolha a parte a trocar (Nome, Nome completo, Extensão ou Regex), digite o novo valor (a seta do campo mostra os últimos usados) e, se quiser, use as configurações avançadas: MAIÚSCULAS, minúsculas, Capitalizar, remover caracteres e número incremental (formato como `(%01d)`, número inicial, e "Prefixo" para o número vir antes do nome). O número só entra em Nome e Nome completo, quando há mais de um item. Em Regex escreva `padrão/substituição` (ex.: `(\d+)/Foto_$1`). A janela mostra uma prévia dos primeiros nomes. Nome já usado ganha "(1)".
 
@@ -121,4 +125,4 @@ O workflow sempre gera o APK de teste (`app-debug-apk`). Se você cadastrar a ch
 - Em Android 15 o serviço de sincronização pode ser limitado a algumas horas por dia.
 
 ## Próximas fases
-sincronizar pasta com a rede, mostrar cartão SD e pendrive, visualizador de imagens e editor de texto, painéis duplos de verdade (dois navegadores lado a lado) em tablets.
+mostrar cartão SD e pendrive, visualizador de imagens e editor de texto, painéis duplos de verdade (dois navegadores lado a lado) em tablets.

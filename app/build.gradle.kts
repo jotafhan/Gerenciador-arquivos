@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.filemanager"
         minSdk = 26
         targetSdk = 35
-        versionCode = 28
-        versionName = "0.21.2"
+        versionCode = 29
+        versionName = "0.22.0"
     }
 
     // Assinatura do APK de release: só existe quando o workflow fornece a chave (veja o README)
